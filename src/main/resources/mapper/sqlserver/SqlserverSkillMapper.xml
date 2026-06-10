@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.sqlserver.SqlserverSkillMapper">
+
+    <resultMap id="SqlserverTestResultMap" type="com.openclaw.entity.sqlserver.SqlserverSkill">
+        <id     column="id"          property="id"/>
+        <result column="name"        property="name"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="SqlserverTestResultMap">
+        SELECT * FROM TEST1
+    </select>
+
+
+    <resultMap id="SqlserverSkillResultMap" type="com.openclaw.entity.sqlserver.DataAnalysisSkill">
+        <result column="matcodetype" property="物料类别"/>
+        <result column="vndcode" property="供应商编码"/>
+        <result column="vndname" property="供应商名称"/>
+        <result column="supplytype" property="采购"/>
+        <result column="matcode" property="物料编码"/>
+        <result column="matname" property="物料名称"/>
+        <result column="sumdigit" property="需求量_基本量"/>
+        <result column="sumbasedigit" property="需求量_业务量"/>
+        <result column="stockbasedigit" property="库存量_业务量"/>
+        <result column="stock" property="库存量_基本量"/>
+        <result column="qldigit_hz" property="总缺料量_基本量"/>
+        <result column="qlbasedigit_hz" property="总缺料量_业务量"/>
+        <result column="remarks1" property="采购备注"/>
+        <result column="chtime" property="订单交期"/>
+        <result column="arrivedate" property="到货日期"/>
+        <result column="arrivedigit" property="到货数量"/>
+        <result column="progress" property="过程确认"/>
+        <result column="alertlevel" property="预警等级"/>
+        <result column="followpserson" property="跟踪人"/>
+        <result column="remarks" property="备注"/>
+        <result column="alertdate" property="预警日期"/>
+        <result column="createtime" property="推送日期"/>
+        <result column="lockflag" property="是否完成"/>
+        <result column="finishtime" property="完成时间"/>
+    </resultMap>
+
+    <select id="Data_Analysis_Table" resultMap="SqlserverSkillResultMap">
+        SELECT matcodetype,vndcode,vndname,supplytype,
+               matcode,matname,sumdigit,sumbasedigit,
+               stockbasedigit,stock,qldigit_hz,qlbasedigit_hz,
+               remarks1,chtime,arrivedate,
+               arrivedigit,progress,alertlevel,followpserson,
+               remarks,alertdate,createtime,lockflag,finishtime
+        FROM MATERIALORDER WITH(NOLOCK) WHERE ((''='' OR ISNULL(ALERTDATE,'')='') AND ('未完成'='' OR ('未完成'='已完成' AND LOCKFLAG=1) OR ('未完成'='未完成' AND ISNULL(LOCKFLAG,0)=0)))
+    </select>
+
+    <resultMap id="DingQueryStockResultMap" type="com.openclaw.entity.sqlserver.DingQueryStock">
+        <result column="stCode" property="stCode"/>
+        <result column="matCode" property="matCode"/>
+        <result column="matName" property="matName"/>
+        <result column="unLimitStock" property="unLimitStock"/>
+        <result column="location" property="location"/>
+    </resultMap>
+
+    <select id="queryWuLiaoCode" resultMap="DingQueryStockResultMap">
+        SELECT matcode AS matCode, matname AS matName
+        FROM imatGeneral WITH(NOLOCK)
+        WHERE 1=0
+        <if test="MatCode != null and MatCode != ''">
+            OR matcode = #{MatCode}
+        </if>
+        <if test="matName != null and matName != ''">
+            OR matname LIKE '%' + #{matName} + '%'
+        </if>
+    </select>
+
+    <select id="query1808Stock" resultMap="DingQueryStockResultMap">
+        SELECT stCode,matCode,matName,unLimitStock,location FROM uf_queryStockAll(#{MatCode})
+    </select>
+</mapper>

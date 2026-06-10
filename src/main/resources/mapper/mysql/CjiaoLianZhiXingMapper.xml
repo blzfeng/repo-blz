@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.CjiaoLianZhiXingMapper">
+
+    <resultMap id="CjiaoLianZhiXingResultMap" type="com.openclaw.entity.mysql.CjiaoLianZhiXing">
+        <id     column="XUHAO"   property="xuhao"/>
+        <result column="ID"      property="id"/>
+        <result column="ZHIJI"   property="zhiji"/>
+        <result column="NAME"    property="name"/>
+        <result column="GONGHAO" property="gonghao"/>
+        <result column="BUMN"    property="bumn"/>
+        <result column="KESHI"   property="keshi"/>
+        <result column="BANZU"   property="banzu"/>
+        <result column="GANGWEI" property="gangwei"/>
+        <result column="MUBIAO"  property="mubiao"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CjiaoLianZhiXingResultMap">
+        SELECT * FROM CJIAOLIAN_ZHIXING ORDER BY XUHAO
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.CjiaoLianZhiXing">
+        INSERT INTO CJIAOLIAN_ZHIXING (ID, ZHIJI, NAME, GONGHAO, BUMN, KESHI, BANZU, GANGWEI, MUBIAO)
+        VALUES (#{id}, #{zhiji}, #{name}, #{gonghao}, #{bumn}, #{keshi}, #{banzu}, #{gangwei}, #{mubiao})
+    </insert>
+
+    <update id="updateByXuhao" parameterType="com.openclaw.entity.mysql.CjiaoLianZhiXing">
+        UPDATE CJIAOLIAN_ZHIXING
+        SET ID      = #{id},
+            ZHIJI   = #{zhiji},
+            NAME    = #{name},
+            GONGHAO = #{gonghao},
+            BUMN    = #{bumn},
+            KESHI   = #{keshi},
+            BANZU   = #{banzu},
+            GANGWEI = #{gangwei},
+            MUBIAO  = #{mubiao}
+        WHERE XUHAO = #{xuhao}
+    </update>
+
+    <delete id="deleteByXuhao">
+        DELETE FROM CJIAOLIAN_ZHIXING WHERE XUHAO = #{xuhao}
+    </delete>
+
+    <delete id="deleteByXuhaos">
+        DELETE FROM CJIAOLIAN_ZHIXING WHERE XUHAO IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO CJIAOLIAN_ZHIXING (ID, ZHIJI, NAME, GONGHAO, BUMN, KESHI, BANZU, GANGWEI, MUBIAO) VALUES
+        <foreach collection="list" item="r" separator=",">
+            (#{r.id}, #{r.zhiji}, #{r.name}, #{r.gonghao}, #{r.bumn}, #{r.keshi}, #{r.banzu}, #{r.gangwei}, #{r.mubiao})
+        </foreach>
+    </insert>
+
+</mapper>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多数据源查询 - openclaw_skill_All</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            padding: 24px;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #1a1a2e;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            background: #1677ff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: #0958d9; }
+        .btn:disabled { background: #91caff; cursor: not-allowed; }
+
+        .status-bar {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+            gap: 20px;
+        }
+
+        .panel {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 15px;
+            color: #fff;
+        }
+        .panel-header.mysql     { background: #00758f; }
+        .panel-header.oracle    { background: #c74634; }
+        .panel-header.sqlserver { background: #b5121b; }
+
+        .panel-header .badge {
+            font-size: 12px;
+            font-weight: 400;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.25);
+        }
+
+        .panel-body { padding: 0; overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            background: #fafafa;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333;
+        }
+
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: #f5f9ff; }
+
+        .empty, .error-msg, .loading-msg {
+            padding: 24px;
+            text-align: center;
+            font-size: 13px;
+            color: #999;
+        }
+        .error-msg { color: #cf1322; }
+
+        .tag {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .tag-success { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
+        .tag-error   { background: #fff2f0; color: #cf1322; border: 1px solid #ffa39e; }
+    </style>
+</head>
+<body>
+
+<h1>多数据源查询结果</h1>
+
+<div class="toolbar">
+    <button class="btn" id="refreshBtn" onclick="loadAll()">刷新数据</button>
+    <span class="status-bar" id="statusBar">点击刷新加载数据</span>
+</div>
+
+<div class="panels">
+    <div class="panel">
+        <div class="panel-header mysql">
+            MySQL
+            <span class="badge" id="mysqlBadge">-</span>
+        </div>
+        <div class="panel-body" id="mysqlBody">
+            <div class="loading-msg">等待加载...</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header oracle">
+            Oracle
+            <span class="badge" id="oracleBadge">-</span>
+        </div>
+        <div class="panel-body" id="oracleBody">
+            <div class="loading-msg">等待加载...</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header sqlserver">
+            SQL Server
+            <span class="badge" id="sqlserverBadge">-</span>
+        </div>
+        <div class="panel-body" id="sqlserverBody">
+            <div class="loading-msg">等待加载...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function loadAll() {
+        const btn = document.getElementById('refreshBtn');
+        const bar = document.getElementById('statusBar');
+        btn.disabled = true;
+        bar.textContent = '加载中...';
+
+        ['mysql', 'oracle', 'sqlserver'].forEach(db => {
+            document.getElementById(db + 'Body').innerHTML = '<div class="loading-msg">加载中...</div>';
+            document.getElementById(db + 'Badge').textContent = '...';
+        });
+
+        fetch('/api/test/all')
+            .then(res => res.json())
+            .then(data => {
+                renderPanel('mysql',     data.mysql);
+                renderPanel('oracle',    data.oracle);
+                renderPanel('sqlserver', data.sqlserver);
+                bar.textContent = '最后更新：' + new Date().toLocaleTimeString();
+            })
+            .catch(err => {
+                bar.textContent = '请求失败：' + err.message;
+                ['mysql', 'oracle', 'sqlserver'].forEach(db => {
+                    document.getElementById(db + 'Body').innerHTML =
+                        '<div class="error-msg">请求失败：' + err.message + '</div>';
+                });
+            })
+            .finally(() => { btn.disabled = false; });
+    }
+
+    function renderPanel(db, result) {
+        const body  = document.getElementById(db + 'Body');
+        const badge = document.getElementById(db + 'Badge');
+
+        if (!result || result.status === 'error') {
+            badge.textContent = '连接失败';
+            badge.style.background = 'rgba(255,100,100,0.3)';
+            body.innerHTML = '<div class="error-msg">'
+                + (result ? result.message : '无响应') + '</div>';
+            return;
+        }
+
+        const rows = result.data || [];
+        badge.textContent = rows.length + ' 条记录';
+
+        if (rows.length === 0) {
+            body.innerHTML = '<div class="empty">暂无数据</div>';
+            return;
+        }
+
+        const cols = Object.keys(rows[0]);
+        let html = '<table><thead><tr>';
+        cols.forEach(c => { html += '<th>' + c + '</th>'; });
+        html += '</tr></thead><tbody>';
+
+        rows.forEach(row => {
+            html += '<tr>';
+            cols.forEach(c => {
+                const val = row[c] == null ? '<span style="color:#ccc">NULL</span>' : row[c];
+                html += '<td>' + val + '</td>';
+            });
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    }
+
+    // 页面加载后自动查询
+    window.onload = loadAll;
+</script>
+
+</body>
+</html>

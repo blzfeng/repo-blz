@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.MysqlSkillMapper">
+
+    <resultMap id="MysqlTestResultMap" type="com.openclaw.entity.mysql.MysqlSkill">
+        <id     column="id"          property="id"/>
+        <result column="name"        property="name"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="MysqlTestResultMap">
+        SELECT * FROM TEST1
+    </select>
+
+</mapper>

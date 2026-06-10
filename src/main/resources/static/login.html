@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统登录</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #1677ff 0%, #0e4fbf 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.25);
+      width: 380px;
+      padding: 40px 36px;
+    }
+    .login-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 32px;
+    }
+    .login-title span {
+      display: block;
+      font-size: 13px;
+      font-weight: 400;
+      color: #888;
+      margin-top: 6px;
+    }
+    .form-item { margin-bottom: 18px; }
+    .form-item label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    .form-item input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      transition: border .2s;
+    }
+    .form-item input:focus {
+      border-color: #1677ff;
+      box-shadow: 0 0 0 2px rgba(22,119,255,.12);
+    }
+    .btn-login {
+      width: 100%;
+      padding: 11px;
+      background: #1677ff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      margin-top: 8px;
+    }
+    .btn-login:hover { background: #0958d9; }
+    .btn-login:disabled { background: #91caff; cursor: not-allowed; }
+    .err-msg {
+      text-align: center;
+      color: #ff4d4f;
+      font-size: 13px;
+      min-height: 20px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="login-card">
+  <div class="login-title">
+    系统管理平台
+    <span>请使用工号登录</span>
+  </div>
+  <div class="form-item">
+    <label>工号</label>
+    <input id="gonghao" type="text" placeholder="请输入工号" autocomplete="username">
+  </div>
+  <div class="form-item">
+    <label>密码</label>
+    <input id="password" type="password" placeholder="请输入密码" autocomplete="current-password">
+  </div>
+  <button class="btn-login" id="loginBtn" onclick="doLogin()">登 录</button>
+  <div class="err-msg" id="errMsg"></div>
+</div>
+
+<script>
+  // 如果已登录，跳转到上一页或首页
+  (function() {
+    const u = sessionStorage.getItem('loginUser');
+    if (u) {
+      const ref = sessionStorage.getItem('loginRedirect') || 'training.html';
+      sessionStorage.removeItem('loginRedirect');
+      location.href = ref;
+    }
+  })();
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  function doLogin() {
+    const gonghao  = document.getElementById('gonghao').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const btn      = document.getElementById('loginBtn');
+    const err      = document.getElementById('errMsg');
+
+    err.textContent = '';
+    if (!gonghao || !password) {
+      err.textContent = '工号和密码不能为空';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '登录中...';
+
+    fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gonghao, password })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'success') {
+        sessionStorage.setItem('loginUser', JSON.stringify({
+          gonghao:      data.gonghao,
+          allowedPages: data.allowedPages
+        }));
+        const ref = sessionStorage.getItem('loginRedirect') || 'training.html';
+        sessionStorage.removeItem('loginRedirect');
+        location.href = ref;
+      } else {
+        err.textContent = data.message || '登录失败';
+        btn.disabled = false;
+        btn.textContent = '登 录';
+      }
+    })
+    .catch(() => {
+      err.textContent = '网络错误，请稍后重试';
+      btn.disabled = false;
+      btn.textContent = '登 录';
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工位开通页面</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 32px;
+      letter-spacing: 1px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+      width: 100%;
+      max-width: 560px;
+      padding: 32px 36px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1677ff;
+      border-left: 4px solid #1677ff;
+      padding-left: 10px;
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    .form-group label span.required {
+      color: #ff4d4f;
+      margin-left: 2px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 9px 13px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #333;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+      background: #fff;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #1677ff;
+      box-shadow: 0 0 0 2px rgba(22,119,255,.15);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-submit, .btn-save {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .btn-submit { background: #1677ff; color: #fff; }
+    .btn-submit:hover { background: #0958d9; }
+    .btn-submit:disabled { background: #91caff; cursor: not-allowed; }
+
+    .btn-save { background: #52c41a; color: #fff; }
+    .btn-save:hover { background: #389e0d; }
+    .btn-save:disabled { background: #b7eb8f; cursor: not-allowed; }
+
+    /* 结果区 */
+    .result-card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+      width: 100%;
+      max-width: 560px;
+      margin-top: 24px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .result-header {
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .result-header.success { background: #52c41a; }
+    .result-header.fail    { background: #ff4d4f; }
+    .result-header.error   { background: #faad14; }
+
+    .result-body {
+      padding: 20px;
+    }
+
+    /* 匹配失败提示 */
+    .no-match-msg {
+      font-size: 15px;
+      color: #ff4d4f;
+      font-weight: 600;
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    /* 数据表格 */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th, .data-table td {
+      border: 1px solid #e8e8e8;
+      padding: 9px 12px;
+      text-align: left;
+    }
+
+    .data-table th {
+      background: #f5f7fa;
+      font-weight: 700;
+      color: #555;
+      white-space: nowrap;
+    }
+
+    .data-table tr:nth-child(even) td { background: #fafafa; }
+    .data-table tr:hover td { background: #e6f4ff; }
+
+    /* 加载动画 */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 16px 0;
+      color: #1677ff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #d0e4ff;
+      border-top-color: #1677ff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <h1 class="page-title">工位开通页面</h1>
+
+  <!-- 表单卡片 -->
+  <div class="card">
+    <div class="card-title">请填写开通信息<span style="color:#999;font-weight:400;font-size:12px;margin-left:8px;">（请查询出正确信息后再点击新增按钮进行开通）</span></div>
+
+    <div class="form-group">
+      <label>申请开通工号 <span class="required">*</span></label>
+      <input type="text" id="usercode" placeholder="请输入申请开通工号" />
+    </div>
+
+    <div class="form-group">
+      <label>申请工号部门 <span class="required">*</span></label>
+      <select id="department">
+        <option value="">加载中...</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>明细作业 <span class="required">*</span></label>
+      <input type="text" id="mingxiZuoye" placeholder="请输入明细作业" />
+    </div>
+
+    <div class="form-group">
+      <label>操作人工号 <span class="required">*</span></label>
+      <input type="text" id="operatorCode" placeholder="请输入操作人工号" />
+    </div>
+
+    <div class="form-group">
+      <label>是否为主机手 <span class="required">*</span></label>
+      <select id="isMainOperator">
+        <option value="">请选择</option>
+        <option value="是">是</option>
+        <option value="否">否</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>正式岗位 <span style="color:#999;font-weight:400;font-size:12px;">（不确定可先为空）</span></label>
+      <input type="text" id="zhengshiGangwei" placeholder="请输入正式岗位（不确定可先为空）" />
+    </div>
+
+    <div class="form-group">
+      <label>多能工岗位 <span style="color:#999;font-weight:400;font-size:12px;">（不确定可先为空）</span></label>
+      <input type="text" id="multiSkillPosition" placeholder="请输入多能工岗位（不确定可先为空）" />
+    </div>
+
+    <div class="loading" id="loading">
+      <span class="spinner"></span> 查询中，请稍候...
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-submit" id="btnSubmit" onclick="doQuery()">提交查询</button>
+      <button class="btn-save"   id="btnSave"   onclick="doSave()">确认保存</button>
+    </div>
+  </div>
+
+  <!-- 结果卡片 -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header" id="resultHeader"></div>
+    <div class="result-body" id="resultBody"></div>
+  </div>
+
+  <script>
+
+    function doSave() {
+      const usercode           = document.getElementById('usercode').value.trim();
+      const department         = document.getElementById('department').value;
+      const mingxiZuoye        = document.getElementById('mingxiZuoye').value.trim();
+      const operatorCode       = document.getElementById('operatorCode').value.trim();
+      const isMainOperator     = document.getElementById('isMainOperator').value;
+      const multiSkillPosition = document.getElementById('multiSkillPosition').value.trim();
+
+      if (!usercode || !department || !mingxiZuoye || !operatorCode || !isMainOperator) {
+        alert('请填写完整：申请开通工号、申请工号部门、明细作业、操作人工号、是否为主机手均为必填项');
+        return;
+      }
+
+      const btnSave = document.getElementById('btnSave');
+      const loading = document.getElementById('loading');
+      const card    = document.getElementById('resultCard');
+
+      btnSave.disabled = true;
+      loading.style.display = 'block';
+      card.style.display    = 'none';
+
+      const payload = {
+        cmkaud001: usercode,
+        cmkaud002: mingxiZuoye,
+        CMKACRTDP: department,
+        cmkaud003: isMainOperator,
+        cmkaud004: multiSkillPosition,
+        CMKAMODID: operatorCode,
+      };
+
+      fetch('/api/cmka', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function(r) {
+          return r.text().then(function(text) { return { ok: r.ok, status: r.status, text: text }; });
+        })
+        .then(function(res) {
+          loading.style.display = 'none';
+          btnSave.disabled = false;
+          var pretty;
+          try { pretty = JSON.stringify(JSON.parse(res.text), null, 2); } catch (e) { pretty = res.text; }
+          renderCmkaResult(res.ok, res.status, pretty);
+        })
+        .catch(function(err) {
+          loading.style.display = 'none';
+          btnSave.disabled = false;
+          renderError('网络请求失败：' + err.message);
+        });
+    }
+
+    function renderCmkaResult(ok, status, body) {
+      var card   = document.getElementById('resultCard');
+      var header = document.getElementById('resultHeader');
+      var bodyEl = document.getElementById('resultBody');
+      card.style.display   = 'block';
+      header.className     = ok ? 'result-header success' : 'result-header fail';
+      header.textContent   = ok ? ('✅ 工位开通申请提交成功（HTTP ' + status + '）') : ('❌ 提交失败（HTTP ' + status + '）');
+      bodyEl.innerHTML     = '<pre style="white-space:pre-wrap;word-break:break-all;font-size:12px;color:#333;margin:0;">' + escHtml(body) + '</pre>';
+    }
+
+    function doQuery() {
+      const usercode        = document.getElementById('usercode').value.trim();
+      const department      = document.getElementById('department').value;
+      const mingxiZuoye     = document.getElementById('mingxiZuoye').value.trim();
+      const zhengshiGangwei = document.getElementById('zhengshiGangwei').value.trim();
+      const operatorCode    = document.getElementById('operatorCode').value.trim();
+      const isMainOperator     = document.getElementById('isMainOperator').value;
+      const multiSkillPosition = document.getElementById('multiSkillPosition').value.trim();
+
+      if (!usercode || !department || !mingxiZuoye || !operatorCode || !isMainOperator) {
+        alert('请填写完整：申请开通工号、申请工号部门、明细作业、操作人工号、是否为主机手均为必填项');
+        return;
+      }
+
+      const btn     = document.getElementById('btnSubmit');
+      const btnSave = document.getElementById('btnSave');
+      const loading = document.getElementById('loading');
+      const card    = document.getElementById('resultCard');
+
+      btn.disabled     = true;
+      btnSave.disabled = true;
+      loading.style.display = 'block';
+      card.style.display    = 'none';
+
+      const params = new URLSearchParams({ usercode, department, mingxiZuoye, zhengshiGangwei, operatorCode, isMainOperator, multiSkillPosition });
+
+      fetch('/api/work-station/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      })
+        .then(r => r.json())
+        .then(data => {
+          loading.style.display = 'none';
+          btn.disabled     = false;
+          btnSave.disabled = false;
+          renderResult(data, usercode, zhengshiGangwei || '');
+        })
+        .catch(err => {
+          loading.style.display = 'none';
+          btn.disabled     = false;
+          btnSave.disabled = false;
+          renderError('网络请求失败：' + err.message);
+        });
+    }
+
+    function renderResult(data, usercode, zhengshiGangwei) {
+      const card   = document.getElementById('resultCard');
+      const header = document.getElementById('resultHeader');
+      const body   = document.getElementById('resultBody');
+
+      card.style.display = 'block';
+
+      if (data.status === 'error') {
+        header.className       = 'result-header error';
+        header.textContent     = '查询出错';
+        body.innerHTML         = '<p style="color:#faad14;font-weight:600;">' + escHtml(data.message) + '</p>';
+        return;
+      }
+
+      if (data.matched) {
+        header.className   = 'result-header success';
+        header.textContent = '匹配成功，共 ' + data.data.length + ' 条记录';
+        body.innerHTML     = buildTable(data.data);
+      } else {
+        header.className   = 'result-header fail';
+        header.textContent = '未找到匹配记录';
+        body.innerHTML     = '<p class="no-match-msg">' +
+          '该用户：' + escHtml(usercode) +
+          '，暂无对应岗位：' + escHtml(zhengshiGangwei) +
+          '</p>';
+      }
+    }
+
+    // 不显示的字段
+    const HIDDEN_FIELDS = new Set(['is_converted_to_ab']);
+
+    // 字段中文映射
+    const LABEL_MAP = {
+      usercode:            '工号',
+      username:            '姓名',
+      factory_department:  '厂部',
+      classroom:           '课室',
+      team:                '班组',
+      current_position:    '正式岗位',
+      position_level:      '正式岗位级别',
+      certified_position1: '多能工岗位',
+      position_code1:      '岗位编码',
+      position_level1:     '岗位级别2',
+      theory_score1:       '岗位类型',
+      practical_score1:    '实操成绩',
+      issue_date1:         '发证日期',
+      factoryaddress:      '基地'
+    };
+
+    function buildTable(rows) {
+      if (!rows || rows.length === 0) return '<p>无数据</p>';
+
+      // 取所有列名，过滤掉隐藏字段
+      const keys = Object.keys(rows[0]).filter(k => !HIDDEN_FIELDS.has(k));
+
+      let html = '<div style="overflow-x:auto;"><table class="data-table"><thead><tr>';
+      keys.forEach(k => {
+        html += '<th>' + escHtml(LABEL_MAP[k] || k) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+
+      rows.forEach(row => {
+        html += '<tr>';
+        keys.forEach(k => {
+          html += '<td>' + escHtml(row[k] == null ? '' : String(row[k])) + '</td>';
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      return html;
+    }
+
+    function renderError(msg) {
+      const card   = document.getElementById('resultCard');
+      const header = document.getElementById('resultHeader');
+      const body   = document.getElementById('resultBody');
+      card.style.display = 'block';
+      header.className   = 'result-header error';
+      header.textContent = '请求失败';
+      body.innerHTML     = '<p style="color:#faad14;font-weight:600;">' + escHtml(msg) + '</p>';
+    }
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 页面加载时拉取部门列表
+    (function loadDepartments() {
+      fetch('/api/work-station/departments')
+        .then(r => r.json())
+        .then(function(res) {
+          const select = document.getElementById('department');
+          select.innerHTML = '<option value="">请选择部门</option>';
+          if (res.status === 'success' && res.data) {
+            res.data.forEach(function(item) {
+              const opt = document.createElement('option');
+              opt.value       = item['YZAL001'] || item['yzal001'] || '';
+              opt.textContent = item['YZAL002'] || item['yzal002'] || opt.value;
+              select.appendChild(opt);
+            });
+          } else {
+            select.innerHTML = '<option value="">部门加载失败，请刷新</option>';
+          }
+        })
+        .catch(function() {
+          document.getElementById('department').innerHTML = '<option value="">部门加载失败，请刷新</option>';
+        });
+    })();
+
+    // 回车触发查询
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doQuery();
+    });
+  </script>
+</body>
+</html>

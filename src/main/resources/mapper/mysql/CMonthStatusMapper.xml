@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.CMonthStatusMapper">
+
+    <resultMap id="CMonthStatusResultMap" type="com.openclaw.entity.mysql.CMonthStatus">
+        <id     column="ID"           property="id"/>
+        <result column="TYPE"         property="type"/>
+        <result column="KPINAME"      property="kpiname"/>
+        <result column="QUANZHONG"    property="quanzhong"/>
+        <result column="YEARDIXIAN"   property="yeardixian"/>
+        <result column="YEARDABIAO"   property="yeardabiao"/>
+        <result column="YEARTIAOZHAN" property="yeartiaozhan"/>
+        <result column="MONTHDABIAO"  property="monthdabiao"/>
+        <result column="FMSHIJI"      property="fmshiji"/>
+        <result column="SMSHIJI"      property="smshiji"/>
+        <result column="SANSHIJI"     property="sanshiji"/>
+        <result column="FORSHIJI"     property="forshiji"/>
+        <result column="FIRSHIJI"     property="firshiji"/>
+        <result column="SXITSHIJI"    property="sxitshiji"/>
+        <result column="SEVSHIJI"     property="sevshiji"/>
+        <result column="BASHIJI"      property="bashiji"/>
+        <result column="JIUSHIJI"     property="jiushiji"/>
+        <result column="TENSHIJI"     property="tenshiji"/>
+        <result column="SHIYISHIJI"   property="shiyishiji"/>
+        <result column="SHIERSHIJI"   property="shiershiji"/>
+        <result column="MONTHLEIJI"   property="monthleiji"/>
+        <result column="LEIJIPIANCHA" property="leijipiancha"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CMonthStatusResultMap">
+        SELECT * FROM CMONTHSTATUS ORDER BY ID
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.CMonthStatus">
+        INSERT INTO CMONTHSTATUS
+        (TYPE, KPINAME, QUANZHONG, YEARDIXIAN, YEARDABIAO, YEARTIAOZHAN, MONTHDABIAO,
+         FMSHIJI, SMSHIJI, SANSHIJI, FORSHIJI, FIRSHIJI, SXITSHIJI, SEVSHIJI, BASHIJI,
+         JIUSHIJI, TENSHIJI, SHIYISHIJI, SHIERSHIJI, MONTHLEIJI, LEIJIPIANCHA)
+        VALUES
+        (#{type}, #{kpiname}, #{quanzhong}, #{yeardixian}, #{yeardabiao}, #{yeartiaozhan}, #{monthdabiao},
+         #{fmshiji}, #{smshiji}, #{sanshiji}, #{forshiji}, #{firshiji}, #{sxitshiji}, #{sevshiji}, #{bashiji},
+         #{jiushiji}, #{tenshiji}, #{shiyishiji}, #{shiershiji}, #{monthleiji}, #{leijipiancha})
+    </insert>
+
+    <update id="updateById" parameterType="com.openclaw.entity.mysql.CMonthStatus">
+        UPDATE CMONTHSTATUS
+        SET TYPE         = #{type},
+            KPINAME      = #{kpiname},
+            QUANZHONG    = #{quanzhong},
+            YEARDIXIAN   = #{yeardixian},
+            YEARDABIAO   = #{yeardabiao},
+            YEARTIAOZHAN = #{yeartiaozhan},
+            MONTHDABIAO  = #{monthdabiao},
+            FMSHIJI      = #{fmshiji},
+            SMSHIJI      = #{smshiji},
+            SANSHIJI     = #{sanshiji},
+            FORSHIJI     = #{forshiji},
+            FIRSHIJI     = #{firshiji},
+            SXITSHIJI    = #{sxitshiji},
+            SEVSHIJI     = #{sevshiji},
+            BASHIJI      = #{bashiji},
+            JIUSHIJI     = #{jiushiji},
+            TENSHIJI     = #{tenshiji},
+            SHIYISHIJI   = #{shiyishiji},
+            SHIERSHIJI   = #{shiershiji},
+            MONTHLEIJI   = #{monthleiji},
+            LEIJIPIANCHA = #{leijipiancha}
+        WHERE ID = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM CMONTHSTATUS WHERE ID = #{id}
+    </delete>
+
+</mapper>

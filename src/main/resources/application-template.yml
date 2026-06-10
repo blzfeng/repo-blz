@@ -1,0 +1,153 @@
+# ===========================================
+# 配置模板 - 复制此文件为 application.yml 并填入真实值
+# Multi-Datasource Configuration
+# MySQL, Oracle, SQL Server
+# ===========================================
+
+server:
+  port: 8097
+  tomcat:
+    accesslog:
+      enabled: true
+      directory: logs
+      prefix: access_log
+      suffix: .log
+      pattern: '%h %l %u %t "%r" %s %b %D'
+
+spring:
+  application:
+    name: openclaw_skill_All
+
+  task:
+    execution:
+      pool:
+        core-size: 4
+        max-size: 8
+        queue-capacity: 20
+      thread-name-prefix: yida-sync-
+
+  datasource:
+    mysql:
+      url: jdbc:mysql://<MYSQL_HOST>:3306/jp_lake?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai
+      username: <MYSQL_USERNAME>
+      password: <MYSQL_PASSWORD>
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      druid:
+        initial-size: 5
+        min-idle: 5
+        max-active: 20
+        max-wait: 60000
+        validation-query: SELECT 1
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+      mes:
+        url: jdbc:oracle:thin:@<ORACLE_MES_HOST>:1521/mesprd
+        username: <ORACLE_MES_USERNAME>
+        password: <ORACLE_MES_PASSWORD>
+        driver-class-name: oracle.jdbc.OracleDriver
+
+    mesdata:
+      url: jdbc:oracle:thin:@<ORACLE_MES_HOST>:1521/mesprd
+      username: <ORACLE_MES_USERNAME>
+      password: <ORACLE_MES_PASSWORD>
+      driver-class-name: oracle.jdbc.OracleDriver
+      druid:
+        initial-size: 3
+        min-idle: 3
+        max-active: 10
+        max-wait: 60000
+        validation-query: SELECT 1 FROM DUAL
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+
+    xxljob:
+      url: jdbc:mysql://<MYSQL_HOST>:3306/xxl_job?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai
+      username: <MYSQL_USERNAME>
+      password: <MYSQL_PASSWORD>
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      druid:
+        initial-size: 5
+        min-idle: 5
+        max-active: 20
+        max-wait: 60000
+        validation-query: SELECT 1
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+
+    oracle:
+      url: jdbc:oracle:thin:@<ORACLE_HOST>:1521:<ORACLE_SID>
+      username: <ORACLE_USERNAME>
+      password: <ORACLE_PASSWORD>
+      driver-class-name: oracle.jdbc.OracleDriver
+      druid:
+        initial-size: 5
+        min-idle: 5
+        max-active: 20
+        max-wait: 60000
+        validation-query: SELECT 1 FROM DUAL
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+
+    sqlserver:
+      url: jdbc:sqlserver://<SQLSERVER_HOST>;database=<SQLSERVER_DB>;encrypt=false
+      username: <SQLSERVER_USERNAME>
+      password: <SQLSERVER_PASSWORD>
+      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+      druid:
+        initial-size: 5
+        min-idle: 5
+        max-active: 20
+        max-wait: 60000
+        validation-query: SELECT 1
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.openclaw.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+workbuddy:
+  monitor:
+    enabled: true
+    server-url: http://<MONITOR_SERVER_HOST>:3001
+
+logging:
+  level:
+    com.openclaw: DEBUG
+    CONSUMABLE_MONITOR: INFO
+    org.springframework.jdbc: DEBUG
+
+dingtalk:
+  robot:
+    client-id: <DINGTALK_CLIENT_ID>
+    client-secret: <DINGTALK_CLIENT_SECRET>
+  notify:
+    users: "<EMPLOYEE_ID>"
+
+yida:
+  app-key: <YIDA_APP_KEY>
+  app-secret: <YIDA_APP_SECRET>
+  app-type: <YIDA_APP_TYPE>
+  system-token: <YIDA_SYSTEM_TOKEN>
+  form-uuid: <YIDA_FORM_UUID>
+  user-id: "<EMPLOYEE_ID>"
+  save-dir: <LOCAL_SAVE_DIR>
+  form-uuids:
+    training: <FORM_UUID_TRAINING>
+    audit: <FORM_UUID_AUDIT>
+    green-audit: <FORM_UUID_GREEN_AUDIT>
+    employee-info: <FORM_UUID_EMPLOYEE_INFO>
+  sync:
+    schedule:
+      hmc:      "0 0 7 * * ?"
+      onetoone: "0 15 7 * * ?"
+      jh:       "0 30 7 * * ?"
+      lvjh:     "0 45 7 * * ?"

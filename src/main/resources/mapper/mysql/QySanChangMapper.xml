@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.QySanChangMapper">
+
+    <resultMap id="QyFactoryItemResultMap" type="com.openclaw.entity.mysql.QyFactoryItem">
+        <id     column="ID"               property="id"/>
+        <result column="KPINAME"          property="kpiname"/>
+        <result column="MONTHARRIVE"      property="montharrive"/>
+        <result column="FIRMUBIAO"        property="firmubiao"/>
+        <result column="FIRARRIVE"        property="firarrive"/>
+        <result column="PIANCHA_ANA"      property="pianchaAna"/>
+        <result column="JIANGCHENG"       property="jiangcheng"/>
+        <result column="NEXTWEEK_ZHIBIAO" property="nextweekZhibiao"/>
+        <result column="DOPLAN"           property="doplan"/>
+        <result column="ZERENREN"         property="zerenren"/>
+        <result column="FINISHTIME"       property="finishtime"/>
+        <result column="UPTIME"           property="uptime"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="QyFactoryItemResultMap">
+        SELECT * FROM csanchangarrive
+        WHERE UPTIME IS NULL
+           OR DATE(UPTIME) = (SELECT DATE(MAX(UPTIME)) FROM csanchangarrive WHERE UPTIME IS NOT NULL)
+        ORDER BY ID
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.QyFactoryItem">
+        INSERT INTO csanchangarrive
+        (KPINAME, MONTHARRIVE, FIRMUBIAO, FIRARRIVE, PIANCHA_ANA, JIANGCHENG, NEXTWEEK_ZHIBIAO, DOPLAN, ZERENREN, FINISHTIME)
+        VALUES
+        (#{kpiname}, #{montharrive}, #{firmubiao}, #{firarrive}, #{pianchaAna}, #{jiangcheng}, #{nextweekZhibiao}, #{doplan}, #{zerenren}, #{finishtime})
+    </insert>
+
+    <update id="updateById" parameterType="com.openclaw.entity.mysql.QyFactoryItem">
+        UPDATE csanchangarrive
+        SET KPINAME          = #{kpiname},
+            MONTHARRIVE      = #{montharrive},
+            FIRMUBIAO        = #{firmubiao},
+            FIRARRIVE        = #{firarrive},
+            PIANCHA_ANA      = #{pianchaAna},
+            JIANGCHENG       = #{jiangcheng},
+            NEXTWEEK_ZHIBIAO = #{nextweekZhibiao},
+            DOPLAN           = #{doplan},
+            ZERENREN         = #{zerenren},
+            FINISHTIME       = #{finishtime}
+        WHERE ID = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM csanchangarrive WHERE ID = #{id}
+    </delete>
+
+    <delete id="deleteByIds">
+        DELETE FROM csanchangarrive WHERE ID IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <update id="submitAll">
+        UPDATE csanchangarrive SET UPTIME = NOW()
+    </update>
+
+</mapper>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.AbcRyGangWeiMapper">
+
+    <resultMap id="AbcRyGangWeiResultMap" type="com.openclaw.entity.mysql.AbcRyGangWei">
+        <id     column="XUHAO"                property="xuhao"/>
+        <result column="BEIZHU"               property="beizhu"/>
+        <result column="GONGHAO"              property="gonghao"/>
+        <result column="XINGMING"             property="xingming"/>
+        <result column="BUMEN"                property="bumen"/>
+        <result column="KESHI"                property="keshi"/>
+        <result column="BANZU"                property="banzu"/>
+        <result column="ZHENGSHIGANGWEI"      property="zhengshigangwei"/>
+        <result column="GANGWEIJIBEI"         property="gangweijibei"/>
+        <result column="ZHENGSHUIA"           property="zhengshuia"/>
+        <result column="ZHENGSHUIB"           property="zhengshuib"/>
+        <result column="ZHENGSHUIC"           property="zhengshuic"/>
+        <result column="ZHENGSHIDUONENGONG"   property="zhengshiduonengong"/>
+        <result column="SHIXIA"               property="shixia"/>
+        <result column="SHIXIB"               property="shixib"/>
+        <result column="SHIXIC"               property="shixic"/>
+        <result column="SHIXIDUONENGONG"      property="shixiduonengong"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="AbcRyGangWeiResultMap">
+        SELECT * FROM ABCRYGANGWEI ORDER BY XUHAO
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.AbcRyGangWei">
+        INSERT INTO ABCRYGANGWEI
+        (BEIZHU, GONGHAO, XINGMING, BUMEN, KESHI, BANZU,
+         ZHENGSHIGANGWEI, GANGWEIJIBEI,
+         ZHENGSHUIA, ZHENGSHUIB, ZHENGSHUIC, ZHENGSHIDUONENGONG,
+         SHIXIA, SHIXIB, SHIXIC, SHIXIDUONENGONG)
+        VALUES
+        (#{beizhu}, #{gonghao}, #{xingming}, #{bumen}, #{keshi}, #{banzu},
+         #{zhengshigangwei}, #{gangweijibei},
+         #{zhengshuia}, #{zhengshuib}, #{zhengshuic}, #{zhengshiduonengong},
+         #{shixia}, #{shixib}, #{shixic}, #{shixiduonengong})
+    </insert>
+
+    <update id="updateById" parameterType="com.openclaw.entity.mysql.AbcRyGangWei">
+        UPDATE ABCRYGANGWEI
+        SET BEIZHU             = #{beizhu},
+            GONGHAO            = #{gonghao},
+            XINGMING           = #{xingming},
+            BUMEN              = #{bumen},
+            KESHI              = #{keshi},
+            BANZU              = #{banzu},
+            ZHENGSHIGANGWEI    = #{zhengshigangwei},
+            GANGWEIJIBEI       = #{gangweijibei},
+            ZHENGSHUIA         = #{zhengshuia},
+            ZHENGSHUIB         = #{zhengshuib},
+            ZHENGSHUIC         = #{zhengshuic},
+            ZHENGSHIDUONENGONG = #{zhengshiduonengong},
+            SHIXIA             = #{shixia},
+            SHIXIB             = #{shixib},
+            SHIXIC             = #{shixic},
+            SHIXIDUONENGONG    = #{shixiduonengong}
+        WHERE XUHAO = #{xuhao}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM ABCRYGANGWEI WHERE XUHAO = #{xuhao}
+    </delete>
+
+    <delete id="deleteByIds">
+        DELETE FROM ABCRYGANGWEI WHERE XUHAO IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO ABCRYGANGWEI
+        (BEIZHU, GONGHAO, XINGMING, BUMEN, KESHI, BANZU,
+         ZHENGSHIGANGWEI, GANGWEIJIBEI,
+         ZHENGSHUIA, ZHENGSHUIB, ZHENGSHUIC, ZHENGSHIDUONENGONG,
+         SHIXIA, SHIXIB, SHIXIC, SHIXIDUONENGONG)
+        VALUES
+        <foreach collection="list" item="r" separator=",">
+            (#{r.beizhu}, #{r.gonghao}, #{r.xingming}, #{r.bumen}, #{r.keshi}, #{r.banzu},
+             #{r.zhengshigangwei}, #{r.gangweijibei},
+             #{r.zhengshuia}, #{r.zhengshuib}, #{r.zhengshuic}, #{r.zhengshiduonengong},
+             #{r.shixia}, #{r.shixib}, #{r.shixic}, #{r.shixiduonengong})
+        </foreach>
+    </insert>
+
+</mapper>

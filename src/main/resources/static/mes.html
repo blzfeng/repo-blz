@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MES - 培训覆盖率</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      padding: 24px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .page-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+    .page-header .db-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      background: #c74634;
+      color: #fff;
+      border-radius: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .btn {
+      padding: 7px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background .2s;
+    }
+    .btn-primary { background: #1677ff; color: #fff; }
+    .btn-primary:hover { background: #0958d9; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .status-bar {
+      font-size: 13px;
+      color: #666;
+    }
+
+    /* 搜索框 */
+    .search-wrap {
+      margin-left: auto;
+    }
+    .search-wrap input {
+      padding: 6px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 13px;
+      width: 220px;
+      outline: none;
+    }
+    .search-wrap input:focus { border-color: #1677ff; }
+
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.1);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 14px 18px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+      background: #c74634;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header .count-badge {
+      font-size: 12px;
+      font-weight: 400;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,.25);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead th {
+      background: #fafafa;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 700;
+      color: #555;
+      border-bottom: 1px solid #e8e8e8;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { background: #f0f0f0; }
+    thead th .sort-icon { color: #bbb; font-size: 11px; margin-left: 4px; }
+    thead th.sort-asc .sort-icon::after  { content: " ▲"; color: #1677ff; }
+    thead th.sort-desc .sort-icon::after { content: " ▼"; color: #1677ff; }
+    thead th:not(.sort-asc):not(.sort-desc) .sort-icon::after { content: " ⇅"; }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #333;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f5f9ff; }
+
+    .null-val { color: #ccc; font-style: italic; }
+
+    .empty, .error-msg, .loading-msg {
+      padding: 40px;
+      text-align: center;
+      font-size: 13px;
+      color: #999;
+    }
+    .error-msg { color: #cf1322; }
+
+    /* 分页 */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding: 12px 16px;
+      border-top: 1px solid #f0f0f0;
+      font-size: 13px;
+    }
+    .page-btn {
+      padding: 4px 10px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .page-btn:hover { border-color: #1677ff; color: #1677ff; }
+    .page-btn.active { background: #1677ff; color: #fff; border-color: #1677ff; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .page-info { color: #666; }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>MES 培训覆盖率 (CPEIXUNFUGAILV)</h1>
+  <span class="db-badge">Oracle · mesdemo@172.16.5.114</span>
+</div>
+
+<div class="toolbar">
+  <button class="btn btn-primary" id="refreshBtn" onclick="loadData()">刷新数据</button>
+  <span class="status-bar" id="statusBar">点击刷新加载数据</span>
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="搜索关键词..." oninput="applyFilter()">
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    MESDEMO.CPEIXUNFUGAILV
+    <span class="count-badge" id="countBadge">-</span>
+  </div>
+  <div class="table-wrap">
+    <div id="tableContainer">
+      <div class="loading-msg">等待加载...</div>
+    </div>
+  </div>
+  <div class="pagination" id="pagination" style="display:none;"></div>
+</div>
+
+<script>
+  const PAGE_SIZE = 50;
+
+  let allRows = [];
+  let filteredRows = [];
+  let currentPage = 1;
+  let sortCol = null;
+  let sortAsc = true;
+
+  function loadData() {
+    const btn = document.getElementById('refreshBtn');
+    const bar = document.getElementById('statusBar');
+    btn.disabled = true;
+    bar.textContent = '加载中...';
+    document.getElementById('countBadge').textContent = '...';
+    document.getElementById('tableContainer').innerHTML = '<div class="loading-msg">加载中...</div>';
+    document.getElementById('pagination').style.display = 'none';
+
+    fetch('/api/mes/cpeixunfugailv')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status !== 'success') {
+          document.getElementById('tableContainer').innerHTML =
+            '<div class="error-msg">查询失败：' + (data.message || '未知错误') + '</div>';
+          bar.textContent = '加载失败';
+          document.getElementById('countBadge').textContent = '失败';
+          return;
+        }
+        allRows = data.data || [];
+        filteredRows = allRows;
+        currentPage = 1;
+        sortCol = null;
+        sortAsc = true;
+        document.getElementById('searchInput').value = '';
+        bar.textContent = '最后更新：' + new Date().toLocaleTimeString();
+        renderTable();
+      })
+      .catch(err => {
+        document.getElementById('tableContainer').innerHTML =
+          '<div class="error-msg">请求失败：' + err.message + '</div>';
+        bar.textContent = '请求失败：' + err.message;
+        document.getElementById('countBadge').textContent = '失败';
+      })
+      .finally(() => { btn.disabled = false; });
+  }
+
+  function applyFilter() {
+    const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+    if (!kw) {
+      filteredRows = allRows;
+    } else {
+      filteredRows = allRows.filter(row =>
+        Object.values(row).some(v => v != null && String(v).toLowerCase().includes(kw))
+      );
+    }
+    currentPage = 1;
+    renderTable();
+  }
+
+  function sortBy(col) {
+    if (sortCol === col) {
+      sortAsc = !sortAsc;
+    } else {
+      sortCol = col;
+      sortAsc = true;
+    }
+    filteredRows = [...filteredRows].sort((a, b) => {
+      const va = a[col] == null ? '' : String(a[col]);
+      const vb = b[col] == null ? '' : String(b[col]);
+      return sortAsc ? va.localeCompare(vb, 'zh') : vb.localeCompare(va, 'zh');
+    });
+    currentPage = 1;
+    renderTable();
+  }
+
+  function renderTable() {
+    const container = document.getElementById('tableContainer');
+    const countBadge = document.getElementById('countBadge');
+    const pagDiv = document.getElementById('pagination');
+
+    const total = filteredRows.length;
+    countBadge.textContent = (filteredRows.length < allRows.length)
+      ? filteredRows.length + ' / ' + allRows.length + ' 条'
+      : allRows.length + ' 条记录';
+
+    if (total === 0) {
+      container.innerHTML = '<div class="empty">暂无数据' + (allRows.length > 0 ? '（无匹配结果）' : '') + '</div>';
+      pagDiv.style.display = 'none';
+      return;
+    }
+
+    const cols = Object.keys(filteredRows[0]);
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageRows = filteredRows.slice(start, start + PAGE_SIZE);
+
+    let html = '<table><thead><tr>';
+    cols.forEach(c => {
+      let cls = '';
+      if (sortCol === c) cls = sortAsc ? 'sort-asc' : 'sort-desc';
+      html += '<th class="' + cls + '" onclick="sortBy(\'' + escHtml(c) + '\')">'
+            + escHtml(c) + '<span class="sort-icon"></span></th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    pageRows.forEach(row => {
+      html += '<tr>';
+      cols.forEach(c => {
+        const v = row[c];
+        html += '<td>' + (v == null ? '<span class="null-val">NULL</span>' : escHtml(String(v))) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+
+    // 分页
+    if (totalPages <= 1) {
+      pagDiv.style.display = 'none';
+    } else {
+      pagDiv.style.display = 'flex';
+      renderPagination(totalPages, total);
+    }
+  }
+
+  function renderPagination(totalPages, total) {
+    const pagDiv = document.getElementById('pagination');
+    let html = '<span class="page-info">共 ' + total + ' 条，第 ' + currentPage + '/' + totalPages + ' 页</span>';
+    html += '<button class="page-btn" onclick="gotoPage(' + (currentPage - 1) + ')" '
+          + (currentPage === 1 ? 'disabled' : '') + '>上一页</button>';
+
+    const range = pageRange(currentPage, totalPages);
+    range.forEach(p => {
+      if (p === '...') {
+        html += '<span style="padding:0 4px;color:#999">…</span>';
+      } else {
+        html += '<button class="page-btn' + (p === currentPage ? ' active' : '')
+              + '" onclick="gotoPage(' + p + ')">' + p + '</button>';
+      }
+    });
+
+    html += '<button class="page-btn" onclick="gotoPage(' + (currentPage + 1) + ')" '
+          + (currentPage === totalPages ? 'disabled' : '') + '>下一页</button>';
+    pagDiv.innerHTML = html;
+  }
+
+  function pageRange(cur, total) {
+    if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+    const pages = [];
+    pages.push(1);
+    if (cur > 3) pages.push('...');
+    for (let p = Math.max(2, cur - 1); p <= Math.min(total - 1, cur + 1); p++) pages.push(p);
+    if (cur < total - 2) pages.push('...');
+    pages.push(total);
+    return pages;
+  }
+
+  function gotoPage(p) {
+    const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
+    if (p < 1 || p > totalPages) return;
+    currentPage = p;
+    renderTable();
+    window.scrollTo(0, 0);
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.onload = loadData;
+</script>
+</body>
+</html>

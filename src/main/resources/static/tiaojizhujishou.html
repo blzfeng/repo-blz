@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>调机主机手管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #f0f2f5; color: #333; }
+
+    /* ===== 左侧导航（栏目分类） ===== */
+    .side-nav {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 160px;
+      background: #1a1a2e; display: flex; flex-direction: column; z-index: 200;
+    }
+    .side-nav .nav-brand {
+      padding: 22px 16px 16px; font-size: 15px; font-weight: 700; color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .side-nav .nav-links { flex: 1; padding-top: 6px; }
+    .side-nav a {
+      display: block; color: rgba(255,255,255,.75); text-decoration: none;
+      padding: 12px 18px; font-size: 13px; font-weight: 600; transition: all .2s;
+      border-left: 3px solid transparent;
+    }
+    .side-nav a:hover  { background: rgba(255,255,255,.1); color: #fff; border-left-color: rgba(255,255,255,.3); }
+    .side-nav a.active { background: rgba(22,119,255,.25); color: #69b1ff; border-left-color: #1677ff; }
+    .side-nav .nav-bottom {
+      padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.1);
+    }
+    .side-nav .user-info {
+      font-size: 11px; color: rgba(255,255,255,.6); margin-bottom: 10px;
+      word-break: break-all; line-height: 1.6;
+    }
+    .btn-logout {
+      display: block; width: 100%; padding: 7px; text-align: center;
+      background: transparent; border: 1px solid rgba(255,255,255,.35);
+      color: rgba(255,255,255,.8); border-radius: 5px; cursor: pointer;
+      font-size: 12px; transition: all .2s;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+    /* ===== 主内容区 ===== */
+    .main { padding: 24px; margin-left: 160px; }
+    h1 { font-size: 21px; font-weight: 700; margin-bottom: 18px; color: #1a1a2e; }
+
+    /* ===== 工具栏 ===== */
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn {
+      padding: 7px 16px; border: none; border-radius: 6px;
+      cursor: pointer; font-size: 13px; font-weight: 600; transition: background .2s; white-space: nowrap;
+    }
+    .btn-primary  { background: #1677ff; color: #fff; }
+    .btn-primary:hover  { background: #0958d9; }
+    .btn-danger   { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover   { background: #cf1322; }
+    .btn-secondary { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+    .btn-secondary:hover { background: #f5f5f5; }
+    .btn-sm { font-size: 12px; padding: 3px 9px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .sel-info { font-size: 13px; color: #1677ff; font-weight: 600; }
+
+    /* ===== 卡片 ===== */
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; }
+    .card-header {
+      padding: 13px 18px; font-weight: 700; font-size: 15px;
+      color: #fff; background: #722ed1;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* ===== 表格 ===== */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #fafafa; padding: 10px; text-align: left;
+      font-weight: 700; color: #555; border-bottom: 1px solid #e8e8e8; white-space: nowrap;
+    }
+    thead th.chk-col { width: 36px; text-align: center; }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; color: #333; white-space: nowrap; }
+    tbody td.chk-col { text-align: center; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f5f9ff; }
+    tbody tr.selected td { background: #e6f4ff; }
+    input[type=checkbox] { width: 15px; height: 15px; cursor: pointer; accent-color: #1677ff; }
+
+    /* ===== 行内编辑 ===== */
+    tbody td.editable { cursor: pointer; }
+    tbody td.editable:hover { background: #fffbe6 !important; outline: 1px dashed #ffd666; }
+    tbody td.editing { padding: 2px; }
+    tbody td.editing input {
+      width: 100%; padding: 6px 8px; border: 2px solid #1677ff;
+      border-radius: 4px; font-size: 13px; outline: none; min-width: 80px;
+    }
+
+    /* ===== Modal ===== */
+    .modal-mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px;
+      width: 620px; max-width: 96vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,.2); overflow: hidden;
+    }
+    .modal-header {
+      padding: 15px 20px; font-weight: 700; font-size: 15px;
+      background: #722ed1; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+    .modal-body  { padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .modal-footer { padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f0f0f0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-item label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
+    .form-item input {
+      width: 100%; padding: 7px 9px; border: 1px solid #d9d9d9;
+      border-radius: 6px; font-size: 13px; outline: none; transition: border .2s;
+    }
+    .form-item input:focus { border-color: #722ed1; box-shadow: 0 0 0 2px rgba(114,46,209,.1); }
+    .form-item input[readonly] { background: #fafafa; color: #aaa; cursor: not-allowed; }
+
+    /* ===== Toast ===== */
+    #toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+      background: #333; color: #fff; padding: 10px 24px; border-radius: 6px;
+      font-size: 14px; opacity: 0; transition: opacity .3s; z-index: 2000; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #toast.ok  { background: #52c41a; }
+    #toast.err { background: #ff4d4f; }
+
+    .empty, .error-msg, .loading-msg {
+      padding: 32px; text-align: center; font-size: 13px; color: #999;
+    }
+    .error-msg { color: #cf1322; }
+  </style>
+</head>
+<body>
+
+<!-- 左侧栏目导航 -->
+<nav class="side-nav">
+  <div class="nav-brand">管理平台</div>
+  <div class="nav-links">
+    <a href="training.html">教练执行管理</a>
+    <a href="quanyuan.html">全员管理</a>
+    <a href="tiaojizhujishou.html" class="active">调机主机手</a>
+  </div>
+  <div class="nav-bottom">
+    <div class="user-info" id="navUser"></div>
+    <button class="btn-logout" onclick="doLogout()">退出登录</button>
+  </div>
+</nav>
+
+<!-- 主内容 -->
+<div class="main">
+  <h1>调机主机手管理</h1>
+
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openAddModal()">+ 新增</button>
+    <button class="btn btn-danger"  onclick="batchDelete()" id="batchDelBtn" disabled>批量删除</button>
+    <button class="btn btn-secondary" onclick="loadData()">刷新</button>
+    <span class="sel-info" id="selInfo"></span>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      调机主机手
+      <span id="totalBadge" style="font-size:12px;font-weight:400;background:rgba(255,255,255,.25);padding:2px 8px;border-radius:10px;">-</span>
+    </div>
+    <div class="table-wrap">
+      <div id="tableBody"><div class="loading-msg">加载中...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/编辑 Modal -->
+<div class="modal-mask" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modalTitle">新增记录</span>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="modalForm"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary"   onclick="saveRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ====== 权限检查 ======
+const PAGE_KEY = 'tiaojizhujishou';
+let currentUser = null;
+let canEdit = false;
+
+(function checkLogin() {
+  const raw = sessionStorage.getItem('loginUser');
+  if (!raw) {
+    sessionStorage.setItem('loginRedirect', location.pathname.split('/').pop());
+    location.href = 'login.html';
+    return;
+  }
+  currentUser = JSON.parse(raw);
+  canEdit = currentUser.allowedPages && currentUser.allowedPages.includes(PAGE_KEY);
+  document.getElementById('navUser').textContent = '工号：' + currentUser.gonghao;
+  if (!canEdit) {
+    document.getElementById('toolbarMsg') && (document.getElementById('toolbarMsg').textContent = '您没有此页面的编辑权限');
+    document.querySelectorAll('.btn-primary, .btn-danger').forEach(b => b.style.display = 'none');
+  }
+})();
+
+// ====== 退出 ======
+function doLogout() {
+  fetch('/api/auth/logout', { method: 'POST' }).finally(() => {
+    sessionStorage.removeItem('loginUser');
+    location.href = 'login.html';
+  });
+}
+
+// ====== 表结构 & 数据 ======
+let schemaColumns = [];
+let primaryKey    = 'id';
+let allData       = [];
+let selectedIds   = new Set();
+let editingId     = null;  // null=新增, else=修改
+
+window.onload = function () {
+  fetch('/api/zhujishou/schema')
+    .then(r => r.json())
+    .then(d => {
+      if (d.status !== 'success') { toast('获取表结构失败：' + d.message, false); return; }
+      schemaColumns = d.columns;
+      primaryKey    = d.primaryKey;
+      loadData();
+    })
+    .catch(() => toast('获取表结构异常', false));
+};
+
+function loadData() {
+  document.getElementById('tableBody').innerHTML = '<div class="loading-msg">加载中...</div>';
+  selectedIds.clear();
+  updateSelInfo();
+  fetch('/api/zhujishou')
+    .then(r => r.json())
+    .then(d => {
+      if (d.status !== 'success') { renderError(d.message); return; }
+      allData = d.data || [];
+      document.getElementById('totalBadge').textContent = allData.length + ' 条记录';
+      renderTable(allData);
+    })
+    .catch(() => renderError('请求失败'));
+}
+
+function renderError(msg) {
+  document.getElementById('tableBody').innerHTML = '<div class="error-msg">' + msg + '</div>';
+}
+
+function renderTable(rows) {
+  if (rows.length === 0) {
+    document.getElementById('tableBody').innerHTML = '<div class="empty">暂无数据</div>';
+    return;
+  }
+  let html = '<table><thead><tr>';
+  html += '<th class="chk-col"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>';
+  schemaColumns.forEach(c => {
+    html += '<th>' + escHtml(c.COLUMN_COMMENT || c.COLUMN_NAME) + '</th>';
+  });
+  html += '<th>操作</th></tr></thead><tbody>';
+
+  rows.forEach(row => {
+    const id = row[primaryKey];
+    const isSel = selectedIds.has(String(id));
+    html += '<tr data-id="' + escHtml(String(id)) + '" class="' + (isSel ? 'selected' : '') + '">';
+    html += '<td class="chk-col"><input type="checkbox" ' + (isSel ? 'checked' : '') + ' onchange="toggleRow(this,\'' + escHtml(String(id)) + '\')"></td>';
+    schemaColumns.forEach(c => {
+      const colName = c.COLUMN_NAME;
+      const val = row[colName] === null || row[colName] === undefined ? '' : row[colName];
+      const safeVal = escHtml(String(val));
+      if (colName === primaryKey) {
+        html += '<td>' + safeVal + '</td>';
+      } else if (canEdit) {
+        // 用 data-* 属性存储，避免 JSON 双引号与 HTML 属性双引号冲突
+        html += '<td class="editable" data-id="' + escHtml(String(id)) + '" data-col="' + escHtml(colName) + '" data-val="' + safeVal + '">' + safeVal + '</td>';
+      } else {
+        html += '<td>' + safeVal + '</td>';
+      }
+    });
+    html += '<td>';
+    if (canEdit) {
+      html += '<button class="btn btn-danger btn-sm" onclick="deleteOne(\'' + escHtml(String(id)) + '\')">删除</button>';
+    } else {
+      html += '<span style="color:#ccc;font-size:12px;">无权限</span>';
+    }
+    html += '</td></tr>';
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('tableBody').innerHTML = html;
+
+  // 事件委托：整个 tbody 统一处理点击
+  const tbody = document.querySelector('#tableBody tbody');
+  if (tbody) {
+    tbody.addEventListener('click', function (e) {
+      if (!canEdit) return;
+      const td = e.target.closest('td.editable');
+      if (!td || td.classList.contains('editing')) return;
+      startEdit(td, td.dataset.id, td.dataset.col, td.dataset.val);
+    });
+  }
+}
+
+// ====== 单击行内编辑 ======
+function startEdit(td, id, col, oldVal) {
+  if (!canEdit) return;
+  if (td.classList.contains('editing')) return;
+  td.classList.add('editing');
+
+  const input = document.createElement('input');
+  input.type  = 'text';
+  input.value = oldVal;
+  input.title = 'Enter保存 / Esc取消';
+  input.style.cssText = 'width:100%;padding:6px 8px;border:2px solid #1677ff;border-radius:4px;font-size:13px;outline:none;min-width:80px;';
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter')  { input.blur(); }
+    if (e.key === 'Escape') { input._cancel = true; input.blur(); }
+  });
+  input.addEventListener('blur', function () {
+    commitEdit(input, id, col, oldVal, td);
+  });
+
+  td.innerHTML = '';
+  td.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+function commitEdit(input, id, col, oldVal, td) {
+  const newVal = input._cancel ? oldVal : input.value.trim();
+  td.classList.remove('editing');
+  td.innerHTML = escHtml(newVal || oldVal);
+  td.dataset.val = newVal || oldVal;
+  if (newVal === oldVal || input._cancel) return;
+  const body = {};
+  body[col] = newVal;
+  fetch('/api/zhujishou/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.status === 'success') {
+      toast('保存成功', true);
+    } else {
+      td.innerHTML = escHtml(oldVal);
+      td.dataset.val = oldVal;
+      toast(d.message || '保存失败', false);
+    }
+  })
+  .catch(() => { td.innerHTML = escHtml(oldVal); td.dataset.val = oldVal; toast('保存失败', false); });
+}
+
+// ====== 新增 Modal ======
+function openAddModal() {
+  if (!canEdit) { toast('无编辑权限', false); return; }
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '新增记录';
+  buildForm(null);
+  document.getElementById('editModal').classList.add('open');
+}
+
+// ====== 编辑 Modal ======
+function openEditModal(row) {
+  if (!canEdit) { toast('无编辑权限', false); return; }
+  editingId = String(row[primaryKey]);
+  document.getElementById('modalTitle').textContent = '编辑记录';
+  buildForm(row);
+  document.getElementById('editModal').classList.add('open');
+}
+
+function buildForm(row) {
+  const grid = document.getElementById('modalForm');
+  grid.innerHTML = '';
+  schemaColumns.forEach(c => {
+    const colName = c.COLUMN_NAME;
+    const comment = c.COLUMN_COMMENT || colName;
+    const val = row ? (row[colName] === null ? '' : row[colName]) : '';
+    const isPk = colName === primaryKey;
+    const div = document.createElement('div');
+    div.className = 'form-item';
+    div.innerHTML = '<label>' + escHtml(comment) + '</label>' +
+      '<input id="f_' + colName + '" type="text" value="' + escHtml(String(val)) + '"' + (isPk ? ' readonly' : '') + '>';
+    grid.appendChild(div);
+  });
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+}
+
+function saveRecord() {
+  const body = {};
+  schemaColumns.forEach(c => {
+    const el = document.getElementById('f_' + c.COLUMN_NAME);
+    if (el && !el.readOnly) body[c.COLUMN_NAME] = el.value.trim();
+  });
+
+  const url    = editingId ? '/api/zhujishou/' + editingId : '/api/zhujishou';
+  const method = editingId ? 'PUT' : 'POST';
+
+  fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.status === 'success') {
+      toast(d.message, true);
+      closeModal();
+      loadData();
+    } else {
+      toast(d.message || '操作失败', false);
+    }
+  })
+  .catch(() => toast('请求失败', false));
+}
+
+// ====== 删除 ======
+function deleteOne(id) {
+  if (!canEdit) { toast('无编辑权限', false); return; }
+  if (!confirm('确定删除该记录？')) return;
+  fetch('/api/zhujishou/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(d => { toast(d.message, d.status === 'success'); if (d.status === 'success') loadData(); })
+    .catch(() => toast('删除失败', false));
+}
+
+function batchDelete() {
+  if (!canEdit) { toast('无编辑权限', false); return; }
+  if (selectedIds.size === 0) { toast('请先选择记录', false); return; }
+  if (!confirm('确定删除选中的 ' + selectedIds.size + ' 条记录？')) return;
+  fetch('/api/zhujishou/batch', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Array.from(selectedIds))
+  })
+  .then(r => r.json())
+  .then(d => { toast(d.message, d.status === 'success'); if (d.status === 'success') loadData(); })
+  .catch(() => toast('删除失败', false));
+}
+
+// ====== 选择 ======
+function toggleAll(cb) {
+  document.querySelectorAll('tbody input[type=checkbox]').forEach(c => {
+    c.checked = cb.checked;
+    const id = c.closest('tr').dataset.id;
+    if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+    c.closest('tr').classList.toggle('selected', cb.checked);
+  });
+  updateSelInfo();
+}
+
+function toggleRow(cb, id) {
+  if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+  cb.closest('tr').classList.toggle('selected', cb.checked);
+  updateSelInfo();
+}
+
+function updateSelInfo() {
+  const n = selectedIds.size;
+  document.getElementById('selInfo').textContent = n > 0 ? '已选 ' + n + ' 条' : '';
+  document.getElementById('batchDelBtn').disabled = n === 0 || !canEdit;
+}
+
+// ====== 工具 ======
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, ok) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (ok ? 'ok' : 'err');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = '', 2800);
+}
+</script>
+</body>
+</html>

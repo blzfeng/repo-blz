@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.CWeekZhibiaoMapper">
+
+    <resultMap id="CWeekZhibiaoResultMap" type="com.openclaw.entity.mysql.CWeekZhibiao">
+        <id     column="XUHAO"        property="xuhao"/>
+        <result column="TYPE"         property="type"/>
+        <result column="KPINAME"      property="kpiname"/>
+        <result column="QAUANZHONG"   property="qauanzhong"/>
+        <result column="YEARDIXIAN"   property="yeardixian"/>
+        <result column="YEARDABIAO"   property="yeardabiao"/>
+        <result column="YEARTIAOZHAN" property="yeartiaozhan"/>
+        <result column="MONDABIAO"    property="mondabiao"/>
+        <result column="FMDATA"       property="fmdata"/>
+        <result column="SMDATA"       property="smdata"/>
+        <result column="SANDATA"      property="sandata"/>
+        <result column="FORDATA"      property="fordata"/>
+        <result column="MONALL"       property="monall"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CWeekZhibiaoResultMap">
+        SELECT * FROM CWEEKZHIBIAO ORDER BY XUHAO
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.CWeekZhibiao">
+        INSERT INTO CWEEKZHIBIAO
+        (TYPE, KPINAME, QAUANZHONG, YEARDIXIAN, YEARDABIAO, YEARTIAOZHAN, MONDABIAO, FMDATA, SMDATA, SANDATA, FORDATA, MONALL)
+        VALUES
+        (#{type}, #{kpiname}, #{qauanzhong}, #{yeardixian}, #{yeardabiao}, #{yeartiaozhan}, #{mondabiao}, #{fmdata}, #{smdata}, #{sandata}, #{fordata}, #{monall})
+    </insert>
+
+    <update id="updateById" parameterType="com.openclaw.entity.mysql.CWeekZhibiao">
+        UPDATE CWEEKZHIBIAO
+        SET TYPE         = #{type},
+            KPINAME      = #{kpiname},
+            QAUANZHONG   = #{qauanzhong},
+            YEARDIXIAN   = #{yeardixian},
+            YEARDABIAO   = #{yeardabiao},
+            YEARTIAOZHAN = #{yeartiaozhan},
+            MONDABIAO    = #{mondabiao},
+            FMDATA       = #{fmdata},
+            SMDATA       = #{smdata},
+            SANDATA      = #{sandata},
+            FORDATA      = #{fordata},
+            MONALL       = #{monall}
+        WHERE XUHAO = #{xuhao}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM CWEEKZHIBIAO WHERE XUHAO = #{xuhao}
+    </delete>
+
+</mapper>

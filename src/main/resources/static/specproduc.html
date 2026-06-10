@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专项生产指标管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #f0f2f5; color: #333; padding: 24px; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #1a1a2e; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 2px solid #e0e0e0; }
+    .tab-btn {
+      padding: 10px 28px; border: none; background: none; cursor: pointer;
+      font-size: 15px; font-weight: 600; color: #888;
+      border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s;
+    }
+    .tab-btn.active { color: #1677ff; border-bottom-color: #1677ff; }
+    .tab-btn:hover:not(.active) { color: #555; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px 0; }
+
+    .btn {
+      padding: 7px 16px; border: none; border-radius: 6px;
+      cursor: pointer; font-size: 13px; font-weight: 600; transition: background .2s; white-space: nowrap;
+    }
+    .btn-primary  { background: #1677ff; color: #fff; }
+    .btn-primary:hover  { background: #0958d9; }
+    .btn-success  { background: #52c41a; color: #fff; }
+    .btn-success:hover  { background: #389e0d; }
+    .btn-danger   { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover   { background: #cf1322; }
+    .btn-warn     { background: #faad14; color: #fff; }
+    .btn-warn:hover     { background: #d48806; }
+    .btn-secondary { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+    .btn-secondary:hover { background: #f5f5f5; }
+    .btn-sm { font-size: 12px; padding: 3px 9px; }
+
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; }
+    .card-header {
+      padding: 14px 18px; font-weight: 700; font-size: 15px;
+      color: #fff; display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header.blue   { background: #1677ff; }
+    .card-header.green  { background: #389e0d; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #fafafa; padding: 10px 10px; text-align: left;
+      font-weight: 700; color: #555; border-bottom: 1px solid #e8e8e8; white-space: nowrap;
+    }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; color: #333; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f5f9ff; }
+
+    .empty, .error-msg, .loading-msg {
+      padding: 32px; text-align: center; font-size: 13px; color: #999;
+    }
+    .error-msg { color: #cf1322; }
+
+    /* ===== Modal ===== */
+    .modal-mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px;
+      width: 780px; max-width: 96vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,.2); overflow: hidden;
+    }
+    .modal-header {
+      padding: 15px 20px; font-weight: 700; font-size: 15px;
+      background: #1677ff; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+    .modal-body  { padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .modal-footer { padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f0f0f0; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .form-item label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
+    .form-item input {
+      width: 100%; padding: 7px 9px; border: 1px solid #d9d9d9;
+      border-radius: 6px; font-size: 13px; outline: none; transition: border .2s;
+    }
+    .form-item input:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
+    .form-item input[readonly] { background: #fafafa; color: #aaa; cursor: not-allowed; }
+
+    /* ===== Toast ===== */
+    #toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+      background: #333; color: #fff; padding: 10px 24px; border-radius: 6px;
+      font-size: 14px; opacity: 0; transition: opacity .3s; z-index: 2000; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #toast.ok  { background: #52c41a; }
+    #toast.err { background: #ff4d4f; }
+
+    /* ===== 行内编辑 ===== */
+    tbody td.editable { cursor: pointer; }
+    tbody td.editable:hover { background: #fffbe6 !important; outline: 1px dashed #ffd666; }
+    tbody td.editing { padding: 2px; }
+    tbody td.editing input {
+      width: 100%; padding: 6px 8px; border: 2px solid #1677ff;
+      border-radius: 4px; font-size: 13px; outline: none; background: #fff;
+      font-family: inherit; box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+
+<h1>专项生产指标管理</h1>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('t1')">周度指标达成表</button>
+  <button class="tab-btn"        onclick="switchTab('t2')">1-12月现状表</button>
+</div>
+
+<!-- ===== 表1：周度指标达成表 ===== -->
+<div class="tab-panel active" id="t1">
+  <div class="card">
+    <div class="card-header blue">
+      周度指标达成表
+      <span id="t1-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t1')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t1')">刷新</button>
+    </div>
+    <div class="table-wrap">
+      <div id="t1-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 表2：1-12月现状表 ===== -->
+<div class="tab-panel" id="t2">
+  <div class="card">
+    <div class="card-header green">
+      1-12月现状表
+      <span id="t2-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t2')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t2')">刷新</button>
+    </div>
+    <div class="table-wrap">
+      <div id="t2-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 通用弹窗 ===== -->
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modal-title">新增记录</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="modal-form"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary"   onclick="submitModal()">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ========== 配置 ========== */
+const CFG = {
+  t1: {
+    api:     '/api/spec/weekzhibiao',
+    pkField: 'xuhao',
+    cols: [
+      { field: 'xuhao',        label: '序号',           readonly: true },
+      { field: 'type',         label: '指标类型' },
+      { field: 'kpiname',      label: '数值型KPI名称' },
+      { field: 'qauanzhong',   label: '权重' },
+      { field: 'yeardixian',   label: '年底线值' },
+      { field: 'yeardabiao',   label: '年达标值' },
+      { field: 'yeartiaozhan', label: '年挑战值' },
+      { field: 'mondabiao',    label: '月达标值' },
+      { field: 'fmdata',       label: '当月1周' },
+      { field: 'smdata',       label: '当月2周' },
+      { field: 'sandata',      label: '当月3周' },
+      { field: 'fordata',      label: '当月4周' },
+      { field: 'monall',       label: '月汇总' },
+    ]
+  },
+  t2: {
+    api:     '/api/spec/monthstatus',
+    pkField: 'id',
+    cols: [
+      { field: 'id',           label: '序号',           readonly: true },
+      { field: 'type',         label: '指标类型' },
+      { field: 'kpiname',      label: '数值型KPI名称' },
+      { field: 'quanzhong',    label: '权重' },
+      { field: 'yeardixian',   label: '年底线值' },
+      { field: 'yeardabiao',   label: '年达标值' },
+      { field: 'yeartiaozhan', label: '年挑战值' },
+      { field: 'monthdabiao',  label: '月达标值' },
+      { field: 'fmshiji',      label: '1月实际值' },
+      { field: 'smshiji',      label: '2月实际值' },
+      { field: 'sanshiji',     label: '3月实际值' },
+      { field: 'forshiji',     label: '4月实际值' },
+      { field: 'firshiji',     label: '5月实际值' },
+      { field: 'sxitshiji',    label: '6月实际值' },
+      { field: 'sevshiji',     label: '7月实际值' },
+      { field: 'bashiji',      label: '8月实际值' },
+      { field: 'jiushiji',     label: '9月实际值' },
+      { field: 'tenshiji',     label: '10月实际值' },
+      { field: 'shiyishiji',   label: '11月实际值' },
+      { field: 'shiershiji',   label: '12月实际值' },
+      { field: 'monthleiji',   label: '1-12月累计达成值' },
+      { field: 'leijipiancha', label: '累计偏差' },
+    ]
+  }
+};
+
+/* ========== 状态 ========== */
+let currentTab = 't1';
+let modalMode  = 'add';
+let modalPkVal = null;
+const rowCache   = {};
+
+/* ========== Tab ========== */
+const TAB_ORDER = ['t1', 't2'];
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.tab-btn')[TAB_ORDER.indexOf(tab)].classList.add('active');
+  loadTable(tab);
+}
+
+/* ========== 加载表格 ========== */
+function loadTable(tab) {
+  const cfg     = CFG[tab];
+  const bodyEl  = document.getElementById(tab + '-body');
+  const badgeEl = document.getElementById(tab + '-badge');
+  bodyEl.innerHTML = '<div class="loading-msg">加载中...</div>';
+  badgeEl.textContent = '';
+
+  fetch(cfg.api).then(r => r.json()).then(res => {
+    if (res.status !== 'success') {
+      bodyEl.innerHTML = '<div class="error-msg">' + (res.message || '查询失败') + '</div>';
+      return;
+    }
+    const rows = res.data || [];
+    badgeEl.textContent = rows.length + ' 条记录';
+    if (!rows.length) { bodyEl.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+
+    let html = '<table><thead><tr>';
+    cfg.cols.forEach(c => { html += '<th>' + c.label + '</th>'; });
+    html += '<th>操作</th></tr></thead><tbody>';
+
+    rows.forEach(row => {
+      const pkVal = row[cfg.pkField];
+      rowCache[tab + '-' + pkVal] = Object.assign({}, row);
+      html += '<tr id="' + tab + '-row-' + pkVal + '">';
+      cfg.cols.forEach(c => {
+        const val = row[c.field] == null ? '' : escHtml(String(row[c.field]));
+        if (c.readonly) {
+          html += '<td>' + val + '</td>';
+        } else {
+          html += '<td class="editable" onclick="startInlineEdit(this,\'' + tab + '\',' + pkVal + ',\'' + c.field + '\')">' + val + '</td>';
+        }
+      });
+      html += '<td>' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteRow(\'' + tab + '\',' + pkVal + ')">删除</button>' +
+        '</td></tr>';
+    });
+    html += '</tbody></table>';
+    bodyEl.innerHTML = html;
+  }).catch(err => {
+    bodyEl.innerHTML = '<div class="error-msg">请求失败: ' + escHtml(err.message) + '</div>';
+  });
+}
+
+/* ========== 新增弹窗 ========== */
+function openAddModal(tab) {
+  currentTab = tab; modalMode = 'add'; modalPkVal = null;
+  document.getElementById('modal-title').textContent = '新增记录';
+  renderForm(tab, null);
+  document.getElementById('modal-mask').classList.add('open');
+}
+
+/* ========== 行内编辑 ========== */
+function startInlineEdit(cell, tab, pkVal, field) {
+  if (cell.querySelector('input')) return;
+  const oldVal = cell.textContent.trim();
+  cell.classList.remove('editable');
+  cell.classList.add('editing');
+
+  const input = document.createElement('input');
+  input.value = oldVal;
+  let saved = false;
+
+  function doSave() {
+    if (saved) return;
+    saved = true;
+    const newVal = input.value.trim();
+    if (newVal === oldVal) {
+      cell.textContent = oldVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      return;
+    }
+    saveInline(tab, pkVal, field, newVal, cell, oldVal);
+  }
+
+  function doCancel() {
+    if (saved) return;
+    saved = true;
+    cell.textContent = oldVal;
+    cell.classList.remove('editing');
+    cell.classList.add('editable');
+  }
+
+  input.addEventListener('blur', doSave);
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter')  { e.preventDefault(); input.removeEventListener('blur', doSave); doSave(); }
+    if (e.key === 'Escape') { input.removeEventListener('blur', doSave); doCancel(); }
+  });
+
+  cell.innerHTML = '';
+  cell.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+function saveInline(tab, pkVal, field, newVal, cell, oldVal) {
+  const cfg = CFG[tab];
+  const key = tab + '-' + pkVal;
+  const cachedData = rowCache[key] || {};
+  const body = {};
+  cfg.cols.forEach(function(c) {
+    if (c.readonly) return;
+    body[c.field] = (c.field === field)
+      ? (newVal === '' ? null : newVal)
+      : (cachedData[c.field] == null ? null : String(cachedData[c.field]));
+  });
+  fetch(cfg.api + '/' + pkVal, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res.status === 'success') {
+      if (rowCache[key]) rowCache[key][field] = newVal === '' ? null : newVal;
+      cell.textContent = newVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      showToast('保存成功', 'ok');
+    } else {
+      cell.textContent = oldVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      showToast(res.message || '保存失败', 'err');
+    }
+  }).catch(function(err) {
+    cell.textContent = oldVal;
+    cell.classList.remove('editing');
+    cell.classList.add('editable');
+    showToast('请求失败: ' + err.message, 'err');
+  });
+}
+
+/* ========== 渲染表单 ========== */
+function renderForm(tab, data) {
+  let html = '';
+  CFG[tab].cols.forEach(c => {
+    const val  = data ? (data[c.field] != null ? data[c.field] : '') : '';
+    const ro   = c.readonly;
+    const hint = ro ? ' <span style="color:#bbb;font-size:11px">自动生成</span>' : '';
+    html += '<div class="form-item">' +
+      '<label>' + c.label + hint + '</label>' +
+      '<input id="f_' + c.field + '" value="' + escHtml(String(val)) + '" ' +
+      (ro ? 'readonly' : '') + ' placeholder="' + c.label + '">' +
+      '</div>';
+  });
+  document.getElementById('modal-form').innerHTML = html;
+}
+
+/* ========== 提交弹窗 ========== */
+function submitModal() {
+  const cfg = CFG[currentTab];
+  const body = {};
+  cfg.cols.forEach(c => {
+    if (c.readonly && modalMode === 'edit') return;
+    const el = document.getElementById('f_' + c.field);
+    if (!el) return;
+    body[c.field] = el.value.trim() === '' ? null : el.value.trim();
+  });
+
+  const url    = modalMode === 'edit' ? cfg.api + '/' + modalPkVal : cfg.api;
+  const method = modalMode === 'edit' ? 'PUT' : 'POST';
+
+  fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json())
+    .then(res => {
+      if (res.status === 'success') {
+        showToast(res.message || '操作成功', 'ok');
+        closeModal();
+        loadTable(currentTab);
+      } else {
+        showToast(res.message || '操作失败', 'err');
+      }
+    })
+    .catch(err => showToast('请求失败: ' + err.message, 'err'));
+}
+
+/* ========== 单行删除 ========== */
+function deleteRow(tab, pkVal) {
+  if (!confirm('确认删除该记录？')) return;
+  fetch(CFG[tab].api + '/' + pkVal, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      showToast(res.message || (res.status === 'success' ? '删除成功' : '删除失败'),
+                res.status === 'success' ? 'ok' : 'err');
+      if (res.status === 'success') loadTable(tab);
+    })
+    .catch(err => showToast('请求失败: ' + err.message, 'err'));
+}
+
+/* ========== 关闭弹窗 ========== */
+function closeModal() { document.getElementById('modal-mask').classList.remove('open'); }
+
+/* ========== 工具 ========== */
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+
+window.onload = () => loadTable('t1');
+</script>
+</body>
+</html>

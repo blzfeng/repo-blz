@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.oracle.OracleSkillMapper">
+
+    <resultMap id="OracleTestResultMap" type="com.openclaw.entity.oracle.OracleSkill">
+        <id     column="ID"         property="id"/>
+        <result column="BANZU"      property="banzu"/>
+        <result column="GWNAME"     property="gwname"/>
+        <result column="GWNUMBER"   property="gwnumber"/>
+        <result column="GWLEVEL"    property="gwlevel"/>
+        <result column="FGWNAME"    property="fgwname"/>
+        <result column="FGWNUMBER"  property="fgwnumber"/>
+        <result column="FGWLEVEL"   property="fgwlevel"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="OracleTestResultMap">
+        SELECT * FROM MESDEMO.CGWINFO
+    </select>
+
+</mapper>

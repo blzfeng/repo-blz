@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.openclaw.mapper.mysql.CBanZuPeiXunPXFGLMapper">
+
+    <resultMap id="CBanZuPeiXunPXFGLResultMap" type="com.openclaw.entity.mysql.CBanZuPeiXunPXFGL">
+        <id     column="ID"      property="id"/>
+        <result column="RIQI"    property="riqi"/>
+        <result column="MOKUAI"  property="mokuai"/>
+        <result column="BIANHAO" property="bianhao"/>
+        <result column="NAME"    property="name"/>
+        <result column="GONGHAO" property="gonghao"/>
+        <result column="BANZU"   property="banzu"/>
+        <result column="KESHI"   property="keshi"/>
+        <result column="BUMEN"   property="bumen"/>
+        <result column="UPTIME"  property="uptime"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="CBanZuPeiXunPXFGLResultMap">
+        SELECT * FROM CBANZUPEIXUNPXFGL ORDER BY ID
+    </select>
+
+    <insert id="insert" parameterType="com.openclaw.entity.mysql.CBanZuPeiXunPXFGL">
+        INSERT INTO CBANZUPEIXUNPXFGL (RIQI, MOKUAI, BIANHAO, NAME, GONGHAO, BANZU, KESHI, BUMEN, UPTIME)
+        VALUES (#{riqi}, #{mokuai}, #{bianhao}, #{name}, #{gonghao}, #{banzu}, #{keshi}, #{bumen}, #{uptime})
+    </insert>
+
+    <update id="updateById" parameterType="com.openclaw.entity.mysql.CBanZuPeiXunPXFGL">
+        UPDATE CBANZUPEIXUNPXFGL
+        SET RIQI    = #{riqi},
+            MOKUAI  = #{mokuai},
+            BIANHAO = #{bianhao},
+            NAME    = #{name},
+            GONGHAO = #{gonghao},
+            BANZU   = #{banzu},
+            KESHI   = #{keshi},
+            BUMEN   = #{bumen},
+            UPTIME  = #{uptime}
+        WHERE ID = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM CBANZUPEIXUNPXFGL WHERE ID = #{id}
+    </delete>
+
+    <delete id="deleteByIds">
+        DELETE FROM CBANZUPEIXUNPXFGL WHERE ID IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO CBANZUPEIXUNPXFGL (RIQI, MOKUAI, BIANHAO, NAME, GONGHAO, BANZU, KESHI, BUMEN, UPTIME) VALUES
+        <foreach collection="list" item="r" separator=",">
+            (#{r.riqi}, #{r.mokuai}, #{r.bianhao}, #{r.name}, #{r.gonghao}, #{r.banzu}, #{r.keshi}, #{r.bumen}, #{r.uptime})
+        </foreach>
+    </insert>
+
+</mapper>

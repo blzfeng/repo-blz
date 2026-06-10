@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教练执行管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #f0f2f5; color: #333; padding: 24px 24px 24px 184px; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #1a1a2e; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 2px solid #e0e0e0; }
+    .tab-btn {
+      padding: 10px 28px; border: none; background: none; cursor: pointer;
+      font-size: 15px; font-weight: 600; color: #888;
+      border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s;
+    }
+    .tab-btn.active { color: #1677ff; border-bottom-color: #1677ff; }
+    .tab-btn:hover:not(.active) { color: #555; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px 0; }
+
+    .btn {
+      padding: 7px 16px; border: none; border-radius: 6px;
+      cursor: pointer; font-size: 13px; font-weight: 600; transition: background .2s; white-space: nowrap;
+    }
+    .btn-primary  { background: #1677ff; color: #fff; }
+    .btn-primary:hover  { background: #0958d9; }
+    .btn-success  { background: #52c41a; color: #fff; }
+    .btn-success:hover  { background: #389e0d; }
+    .btn-danger   { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover   { background: #cf1322; }
+    .btn-warn     { background: #faad14; color: #fff; }
+    .btn-warn:hover     { background: #d48806; }
+    .btn-secondary { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+    .btn-secondary:hover { background: #f5f5f5; }
+    .btn-sm { font-size: 12px; padding: 3px 9px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .sel-info { font-size: 13px; color: #1677ff; font-weight: 600; min-width: 80px; }
+
+    /* 导入区 */
+    .import-area {
+      display: flex; align-items: center; gap: 8px;
+      background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px;
+      padding: 6px 12px;
+    }
+    .import-area label { font-size: 13px; color: #389e0d; font-weight: 600; cursor: pointer; }
+    .import-area input[type=file] { display: none; }
+    .import-tpl { font-size: 12px; color: #1677ff; text-decoration: underline; cursor: pointer; }
+
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; }
+    .card-header {
+      padding: 14px 18px; font-weight: 700; font-size: 15px;
+      color: #fff; display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header.blue   { background: #1677ff; }
+    .card-header.green  { background: #389e0d; }
+    .card-header.orange { background: #fa8c16; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #fafafa; padding: 10px 10px; text-align: left;
+      font-weight: 700; color: #555; border-bottom: 1px solid #e8e8e8; white-space: nowrap;
+    }
+    thead th.chk-col { width: 36px; text-align: center; }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; color: #333; white-space: nowrap; }
+    tbody td.chk-col { text-align: center; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f5f9ff; }
+    tbody tr.selected td { background: #e6f4ff; }
+
+    input[type=checkbox] { width: 15px; height: 15px; cursor: pointer; accent-color: #1677ff; }
+
+    .empty, .error-msg, .loading-msg {
+      padding: 32px; text-align: center; font-size: 13px; color: #999;
+    }
+    .error-msg { color: #cf1322; }
+
+    /* ===== Modal ===== */
+    .modal-mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px;
+      width: 560px; max-width: 96vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,.2); overflow: hidden;
+    }
+    .modal-header {
+      padding: 15px 20px; font-weight: 700; font-size: 15px;
+      background: #1677ff; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+    .modal-body  { padding: 20px; }
+    .modal-footer { padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f0f0f0; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-item label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
+    .form-item input {
+      width: 100%; padding: 7px 9px; border: 1px solid #d9d9d9;
+      border-radius: 6px; font-size: 13px; outline: none; transition: border .2s;
+    }
+    .form-item input:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
+    .form-item input[readonly] { background: #fafafa; color: #aaa; cursor: not-allowed; }
+
+    /* ===== Toast ===== */
+    #toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+      background: #333; color: #fff; padding: 10px 24px; border-radius: 6px;
+      font-size: 14px; opacity: 0; transition: opacity .3s; z-index: 2000; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #toast.ok  { background: #52c41a; }
+    #toast.err { background: #ff4d4f; }
+
+    /* ===== 行内编辑 ===== */
+    tbody td.editable { cursor: pointer; }
+    tbody td.editable:hover { background: #fffbe6 !important; outline: 1px dashed #ffd666; }
+    tbody td.editing { padding: 2px; }
+    tbody td.editing input {
+      width: 100%; padding: 6px 8px; border: 2px solid #1677ff;
+      border-radius: 4px; font-size: 13px; outline: none; background: #fff;
+      font-family: inherit; box-sizing: border-box;
+    }
+
+    /* ===== 导入进度遮罩 ===== */
+    #importing-mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.35); z-index: 3000;
+      align-items: center; justify-content: center;
+    }
+    #importing-mask.open { display: flex; }
+    #importing-mask span {
+      background: #fff; padding: 20px 36px; border-radius: 10px;
+      font-size: 15px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    }
+
+    /* ===== 左侧导航 ===== */
+    .side-nav {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 160px;
+      background: #1a1a2e; display: flex; flex-direction: column; z-index: 200;
+    }
+    .side-nav .nav-brand {
+      padding: 22px 16px 16px; font-size: 15px; font-weight: 700; color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .side-nav .nav-links { flex: 1; padding-top: 6px; }
+    .side-nav a {
+      display: block; color: rgba(255,255,255,.75); text-decoration: none;
+      padding: 12px 18px; font-size: 13px; font-weight: 600; transition: all .2s;
+      border-left: 3px solid transparent;
+    }
+    .side-nav a:hover  { background: rgba(255,255,255,.1); color: #fff; border-left-color: rgba(255,255,255,.3); }
+    .side-nav a.active { background: rgba(22,119,255,.25); color: #69b1ff; border-left-color: #1677ff; }
+    .side-nav .nav-bottom {
+      padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.1);
+    }
+    .side-nav .user-info {
+      font-size: 11px; color: rgba(255,255,255,.6); margin-bottom: 10px;
+      word-break: break-all; line-height: 1.6;
+    }
+    .btn-logout {
+      display: block; width: 100%; padding: 7px; text-align: center;
+      background: transparent; border: 1px solid rgba(255,255,255,.35);
+      color: rgba(255,255,255,.8); border-radius: 5px; cursor: pointer;
+      font-size: 12px; transition: all .2s;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+    /* ===== 无权限提示 ===== */
+    .perm-banner { background: #fff7e6; border: 1px solid #ffd591; border-radius: 6px; padding: 10px 18px; font-size: 13px; color: #d46b08; margin-bottom: 16px; }
+    body.no-edit .btn-primary, body.no-edit .btn-danger, body.no-edit .btn-success, body.no-edit .btn-warn, body.no-edit .import-area { opacity: .35; pointer-events: none; cursor: not-allowed !important; }
+    body.no-edit td.editable { cursor: default !important; pointer-events: none !important; outline: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- 左侧栏目导航 -->
+<nav class="side-nav">
+  <div class="nav-brand">管理平台</div>
+  <div class="nav-links">
+    <a href="training.html" class="active">教练执行管理</a>
+    <a href="quanyuan.html">全员管理</a>
+    <a href="tiaojizhujishou.html">调机主机手</a>
+  </div>
+  <div class="nav-bottom">
+    <div class="user-info" id="navUser"></div>
+    <button class="btn-logout" onclick="doLogout()">退出登录</button>
+  </div>
+</nav>
+
+<h1>教练执行管理</h1>
+<div class="perm-banner" id="permBanner" style="display:none">您当前以<b>只读</b>模式查看，工号无此页面编辑权限</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('t1')">一对一培训教练执行</button>
+  <button class="tab-btn"        onclick="switchTab('t2')">稽核教练执行</button>
+  <button class="tab-btn"        onclick="switchTab('t3')">班组长培训覆盖管理</button>
+  <button class="tab-btn"        onclick="switchTab('t4')">岗位管理</button>
+</div>
+
+<!-- ===== 表1 ===== -->
+<div class="tab-panel active" id="t1">
+  <div class="card">
+    <div class="card-header blue">
+      一对一培训教练执行（CJIAOLIAN_ZHIXING）
+      <span id="t1-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t1')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t1')">刷新</button>
+      <button class="btn btn-danger"  id="t1-del-btn" onclick="batchDelete('t1')" disabled>删除所选</button>
+      <span class="sel-info" id="t1-sel-info"></span>
+      <div class="import-area">
+        <label for="t1-file">📥 导入 Excel</label>
+        <input type="file" id="t1-file" accept=".xls,.xlsx" onchange="importExcel('t1',this)">
+        <span class="import-tpl" onclick="showTplHint('t1')">模板说明</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div id="t1-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 表2 ===== -->
+<div class="tab-panel" id="t2">
+  <div class="card">
+    <div class="card-header green">
+      稽核教练执行（CJIHEJIAOLIAN_ZHIXING）
+      <span id="t2-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t2')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t2')">刷新</button>
+      <button class="btn btn-danger"  id="t2-del-btn" onclick="batchDelete('t2')" disabled>删除所选</button>
+      <span class="sel-info" id="t2-sel-info"></span>
+      <div class="import-area">
+        <label for="t2-file">📥 导入 Excel</label>
+        <input type="file" id="t2-file" accept=".xls,.xlsx" onchange="importExcel('t2',this)">
+        <span class="import-tpl" onclick="showTplHint('t2')">模板说明</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div id="t2-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 表3 ===== -->
+<div class="tab-panel" id="t3">
+  <div class="card">
+    <div class="card-header orange">
+      班组培训PX付给管理（CBANZUPEIXUNPXFGL）
+      <span id="t3-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t3')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t3')">刷新</button>
+      <button class="btn btn-danger"  id="t3-del-btn" onclick="batchDelete('t3')" disabled>删除所选</button>
+      <span class="sel-info" id="t3-sel-info"></span>
+      <div class="import-area">
+        <label for="t3-file">📥 导入 Excel</label>
+        <input type="file" id="t3-file" accept=".xls,.xlsx" onchange="importExcel('t3',this)">
+        <span class="import-tpl" onclick="showTplHint('t3')">模板说明</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div id="t3-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 表4：岗位管理 ===== -->
+<div class="tab-panel" id="t4">
+  <div class="card">
+    <div class="card-header blue">
+      岗位管理（ABCRYGANGWEI）
+      <span id="t4-badge" style="font-size:13px;font-weight:400"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-success" onclick="openAddModal('t4')">+ 新增</button>
+      <button class="btn btn-primary" onclick="loadTable('t4')">刷新</button>
+      <button class="btn btn-danger"  id="t4-del-btn" onclick="batchDelete('t4')" disabled>删除所选</button>
+      <span class="sel-info" id="t4-sel-info"></span>
+      <div class="import-area">
+        <label for="t4-file">📥 导入 Excel</label>
+        <input type="file" id="t4-file" accept=".xls,.xlsx" onchange="importExcel('t4',this)">
+        <span class="import-tpl" onclick="showTplHint('t4')">模板说明</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div id="t4-body" class="loading-msg">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 通用弹窗 ===== -->
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modal-title">新增记录</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="modal-form"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary"   onclick="submitModal()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 导入中遮罩 ===== -->
+<div id="importing-mask"><span>正在导入，请稍候...</span></div>
+
+<div id="toast"></div>
+
+<script>
+/* ========== 登录 & 权限 ========== */
+(function checkAuth() {
+  const raw = sessionStorage.getItem('loginUser');
+  if (!raw) {
+    sessionStorage.setItem('loginRedirect', 'training.html');
+    location.href = 'login.html';
+    return;
+  }
+  const user = JSON.parse(raw);
+  document.getElementById('navUser').textContent = '工号：' + user.gonghao;
+  const canEdit = user.allowedPages && user.allowedPages.includes('training');
+  if (!canEdit) {
+    document.body.classList.add('no-edit');
+    document.getElementById('permBanner').style.display = 'block';
+  }
+})();
+
+function doLogout() {
+  fetch('/api/auth/logout', { method: 'POST' }).finally(() => {
+    sessionStorage.removeItem('loginUser');
+    location.href = 'login.html';
+  });
+}
+
+/* ========== 配置 ========== */
+const CFG = {
+  t1: {
+    api: '/api/jiaolian',
+    batchApi: '/api/jiaolian/batch',
+    importApi: '/api/jiaolian/import',
+    pkField: 'xuhao',
+    cols: [
+      { field: 'xuhao',   label: 'XUHAO 顺序ID',    readonly: true },
+      { field: 'id',      label: 'ID 序号' },
+      { field: 'zhiji',   label: 'ZHIJI 职级' },
+      { field: 'name',    label: 'NAME 姓名' },
+      { field: 'gonghao', label: 'GONGHAO 工号' },
+      { field: 'bumn',    label: 'BUMN 部门' },
+      { field: 'keshi',   label: 'KESHI 课室' },
+      { field: 'banzu',   label: 'BANZU 班组' },
+      { field: 'gangwei', label: 'GANGWEI 岗位' },
+      { field: 'mubiao',  label: 'MUBIAO 月目标人数' },
+    ],
+    tplHint: '表1模板列顺序（第1行为表头，从第2行填数据）：\nID序号 | ZHIJI职级 | NAME姓名 | GONGHAO工号 | BUMN部门 | KESHI课室 | BANZU班组 | GANGWEI岗位 | MUBIAO月目标人数'
+  },
+  t2: {
+    api: '/api/jihejiaolian',
+    batchApi: '/api/jihejiaolian/batch',
+    importApi: '/api/jihejiaolian/import',
+    pkField: 'id',
+    cols: [
+      { field: 'id',      label: 'ID 序号',          readonly: true },
+      { field: 'zhiji',   label: 'ZHIJI 职级' },
+      { field: 'name',    label: 'NAME 姓名' },
+      { field: 'gonghao', label: 'GONGHAO 工号' },
+      { field: 'bumn',    label: 'BUMN 部门' },
+      { field: 'keshi',   label: 'KESHI 课室' },
+      { field: 'banzu',   label: 'BANZU 班组' },
+      { field: 'gangwei', label: 'GANGWEI 岗位' },
+      { field: 'mubiao',  label: 'MUBIAO 月目标人数' },
+    ],
+    tplHint: '表2模板列顺序（第1行为表头，从第2行填数据）：\nZHIJI职级 | NAME姓名 | GONGHAO工号 | BUMN部门 | KESHI课室 | BANZU班组 | GANGWEI岗位 | MUBIAO月目标人数'
+  },
+  t3: {
+    api: '/api/banzupeixun',
+    batchApi: '/api/banzupeixun/batch',
+    importApi: '/api/banzupeixun/import',
+    pkField: 'id',
+    cols: [
+      { field: 'id',      label: 'ID',                readonly: true },
+      { field: 'riqi',    label: 'RIQI 日期' },
+      { field: 'mokuai',  label: 'MOKUAI 模块' },
+      { field: 'bianhao', label: 'BIANHAO 编号' },
+      { field: 'name',    label: 'NAME 姓名' },
+      { field: 'gonghao', label: 'GONGHAO 工号' },
+      { field: 'banzu',   label: 'BANZU 班组' },
+      { field: 'keshi',   label: 'KESHI 课室' },
+      { field: 'bumen',   label: 'BUMEN 部门' },
+      { field: 'uptime',  label: 'UPTIME 更新时间' },
+    ],
+    tplHint: '表3模板列顺序（第1行为表头，从第2行填数据）：\nRIQI日期 | MOKUAI模块 | BIANHAO编号 | NAME姓名 | GONGHAO工号 | BANZU班组 | KESHI课室 | BUMEN部门 | UPTIME更新时间'
+  },
+  t4: {
+    api:       '/api/abcrygangwei',
+    batchApi:  '/api/abcrygangwei/batch',
+    importApi: '/api/abcrygangwei/import',
+    pkField:   'xuhao',
+    cols: [
+      { field: 'xuhao',               label: '序号',       readonly: true },
+      { field: 'beizhu',              label: '备注' },
+      { field: 'gonghao',             label: '工号' },
+      { field: 'xingming',            label: '姓名' },
+      { field: 'bumen',               label: '部门' },
+      { field: 'keshi',               label: '课室' },
+      { field: 'banzu',               label: '班组' },
+      { field: 'zhengshigangwei',     label: '正式岗位' },
+      { field: 'gangweijibei',        label: '岗位级别' },
+      { field: 'zhengshuia',          label: '正式A' },
+      { field: 'zhengshuib',          label: '正式B' },
+      { field: 'zhengshuic',          label: '正式C' },
+      { field: 'zhengshiduonengong',  label: '正式多能工' },
+      { field: 'shixia',              label: '实习A' },
+      { field: 'shixib',              label: '实习B' },
+      { field: 'shixic',              label: '实习C' },
+      { field: 'shixiduonengong',     label: '实习多能工' },
+    ],
+    tplHint: '表4模板列顺序（第1行为表头，从第2行填数据）：\n序号(自动生成) | 备注 | 工号 | 姓名 | 部门 | 课室 | 班组 | 正式岗位 | 岗位级别 | 正式A | 正式B | 正式C | 正式多能工 | 实习A | 实习B | 实习C | 实习多能工'
+  }
+};
+
+/* ========== 状态 ========== */
+let currentTab = 't1';
+let modalMode  = 'add';
+let modalPkVal = null;
+const rowCache   = {};
+
+/* ========== Tab ========== */
+const TAB_ORDER = ['t1', 't2', 't3', 't4'];
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.tab-btn')[TAB_ORDER.indexOf(tab)].classList.add('active');
+  loadTable(tab);
+}
+
+/* ========== 加载表格 ========== */
+function loadTable(tab) {
+  const cfg    = CFG[tab];
+  const bodyEl = document.getElementById(tab + '-body');
+  const badgeEl= document.getElementById(tab + '-badge');
+  bodyEl.innerHTML = '<div class="loading-msg">加载中...</div>';
+  badgeEl.textContent = '';
+  updateSelInfo(tab, 0);
+
+  fetch(cfg.api).then(r => r.json()).then(res => {
+    if (res.status !== 'success') {
+      bodyEl.innerHTML = '<div class="error-msg">' + (res.message || '查询失败') + '</div>';
+      return;
+    }
+    const rows = res.data || [];
+    badgeEl.textContent = rows.length + ' 条记录';
+    if (!rows.length) { bodyEl.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+
+    // 全选 checkbox
+    let html = '<table><thead><tr>' +
+      '<th class="chk-col"><input type="checkbox" id="' + tab + '-chk-all" onclick="toggleAll(\'' + tab + '\',this)"></th>';
+    cfg.cols.forEach(c => { html += '<th>' + c.label + '</th>'; });
+    html += '<th>操作</th></tr></thead><tbody>';
+
+    rows.forEach(row => {
+      const pkVal = row[cfg.pkField];
+      rowCache[tab + '-' + pkVal] = Object.assign({}, row);
+      html += '<tr id="' + tab + '-row-' + pkVal + '">' +
+        '<td class="chk-col"><input type="checkbox" class="' + tab + '-chk" value="' + pkVal + '" onchange="onChkChange(\'' + tab + '\')"></td>';
+      cfg.cols.forEach(c => {
+        const val = row[c.field] == null ? '' : escHtml(String(row[c.field]));
+        if (c.readonly) {
+          html += '<td>' + val + '</td>';
+        } else {
+          html += '<td class="editable" onclick="startInlineEdit(this,\'' + tab + '\',' + pkVal + ',\'' + c.field + '\')">' + val + '</td>';
+        }
+      });
+      html += '<td>' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteRow(\'' + tab + '\',' + pkVal + ')">删除</button>' +
+        '</td></tr>';
+    });
+    html += '</tbody></table>';
+    bodyEl.innerHTML = html;
+  }).catch(err => {
+    bodyEl.innerHTML = '<div class="error-msg">请求失败: ' + escHtml(err.message) + '</div>';
+  });
+}
+
+/* ========== 全选 ========== */
+function toggleAll(tab, allChk) {
+  document.querySelectorAll('.' + tab + '-chk').forEach(chk => {
+    chk.checked = allChk.checked;
+    const tr = chk.closest('tr');
+    if (tr) tr.classList.toggle('selected', allChk.checked);
+  });
+  onChkChange(tab);
+}
+
+function onChkChange(tab) {
+  const chks = document.querySelectorAll('.' + tab + '-chk');
+  const selCount = [...chks].filter(c => c.checked).length;
+  const allChk = document.getElementById(tab + '-chk-all');
+  if (allChk) {
+    allChk.checked = selCount > 0 && selCount === chks.length;
+    allChk.indeterminate = selCount > 0 && selCount < chks.length;
+  }
+  // 高亮行
+  chks.forEach(c => {
+    const tr = c.closest('tr');
+    if (tr) tr.classList.toggle('selected', c.checked);
+  });
+  updateSelInfo(tab, selCount);
+}
+
+function updateSelInfo(tab, count) {
+  const info = document.getElementById(tab + '-sel-info');
+  const btn  = document.getElementById(tab + '-del-btn');
+  info.textContent = count > 0 ? '已选 ' + count + ' 条' : '';
+  btn.disabled = count === 0;
+}
+
+function getSelectedPks(tab) {
+  return [...document.querySelectorAll('.' + tab + '-chk:checked')].map(c => Number(c.value));
+}
+
+/* ========== 批量删除 ========== */
+function batchDelete(tab) {
+  const pks = getSelectedPks(tab);
+  if (!pks.length) return;
+  if (!confirm('确认删除选中的 ' + pks.length + ' 条记录？')) return;
+
+  fetch(CFG[tab].batchApi, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(pks)
+  }).then(r => r.json()).then(res => {
+    showToast(res.message || (res.status === 'success' ? '删除成功' : '删除失败'),
+              res.status === 'success' ? 'ok' : 'err');
+    if (res.status === 'success') loadTable(tab);
+  }).catch(err => showToast('请求失败: ' + err.message, 'err'));
+}
+
+/* ========== Excel 导入 ========== */
+function importExcel(tab, input) {
+  if (!input.files.length) return;
+  const file = input.files[0];
+  input.value = '';   // 允许重复导入同一文件
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  document.getElementById('importing-mask').classList.add('open');
+
+  fetch(CFG[tab].importApi, { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(res => {
+      document.getElementById('importing-mask').classList.remove('open');
+      showToast(res.message || (res.status === 'success' ? '导入成功' : '导入失败'),
+                res.status === 'success' ? 'ok' : 'err');
+      if (res.status === 'success') loadTable(tab);
+    })
+    .catch(err => {
+      document.getElementById('importing-mask').classList.remove('open');
+      showToast('导入失败: ' + err.message, 'err');
+    });
+}
+
+function showTplHint(tab) {
+  alert(CFG[tab].tplHint);
+}
+
+/* ========== 新增弹窗 ========== */
+function openAddModal(tab) {
+  currentTab = tab; modalMode = 'add'; modalPkVal = null;
+  document.getElementById('modal-title').textContent = '新增记录';
+  renderForm(tab, null);
+  document.getElementById('modal-mask').classList.add('open');
+}
+
+/* ========== 行内编辑 ========== */
+function startInlineEdit(cell, tab, pkVal, field) {
+  if (cell.querySelector('input')) return;
+  const oldVal = cell.textContent.trim();
+  cell.classList.remove('editable');
+  cell.classList.add('editing');
+
+  const input = document.createElement('input');
+  input.value = oldVal;
+  let saved = false;
+
+  function doSave() {
+    if (saved) return;
+    saved = true;
+    const newVal = input.value.trim();
+    if (newVal === oldVal) {
+      cell.textContent = oldVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      return;
+    }
+    saveInline(tab, pkVal, field, newVal, cell, oldVal);
+  }
+
+  function doCancel() {
+    if (saved) return;
+    saved = true;
+    cell.textContent = oldVal;
+    cell.classList.remove('editing');
+    cell.classList.add('editable');
+  }
+
+  input.addEventListener('blur', doSave);
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter')  { e.preventDefault(); input.removeEventListener('blur', doSave); doSave(); }
+    if (e.key === 'Escape') { input.removeEventListener('blur', doSave); doCancel(); }
+  });
+
+  cell.innerHTML = '';
+  cell.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+function saveInline(tab, pkVal, field, newVal, cell, oldVal) {
+  const cfg = CFG[tab];
+  const key = tab + '-' + pkVal;
+  const cachedData = rowCache[key] || {};
+  const body = {};
+  cfg.cols.forEach(function(c) {
+    if (c.readonly) return;
+    body[c.field] = (c.field === field)
+      ? (newVal === '' ? null : newVal)
+      : (cachedData[c.field] == null ? null : String(cachedData[c.field]));
+  });
+  fetch(cfg.api + '/' + pkVal, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res.status === 'success') {
+      if (rowCache[key]) rowCache[key][field] = newVal === '' ? null : newVal;
+      cell.textContent = newVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      showToast('保存成功', 'ok');
+    } else {
+      cell.textContent = oldVal;
+      cell.classList.remove('editing');
+      cell.classList.add('editable');
+      showToast(res.message || '保存失败', 'err');
+    }
+  }).catch(function(err) {
+    cell.textContent = oldVal;
+    cell.classList.remove('editing');
+    cell.classList.add('editable');
+    showToast('请求失败: ' + err.message, 'err');
+  });
+}
+
+/* ========== 渲染表单 ========== */
+function renderForm(tab, data) {
+  let html = '';
+  CFG[tab].cols.forEach(c => {
+    const val  = data ? (data[c.field] != null ? data[c.field] : '') : '';
+    const ro   = c.readonly;
+    const hint = ro ? ' <span style="color:#bbb;font-size:11px">自动生成</span>' : '';
+    html += '<div class="form-item">' +
+      '<label>' + c.label + hint + '</label>' +
+      '<input id="f_' + c.field + '" value="' + escHtml(String(val)) + '" ' +
+      (ro ? 'readonly' : '') + ' placeholder="' + c.label + '">' +
+      '</div>';
+  });
+  document.getElementById('modal-form').innerHTML = html;
+}
+
+/* ========== 提交弹窗 ========== */
+function submitModal() {
+  const cfg = CFG[currentTab];
+  const body = {};
+  cfg.cols.forEach(c => {
+    if (c.readonly && modalMode === 'edit') return;
+    const el = document.getElementById('f_' + c.field);
+    if (!el) return;
+    body[c.field] = el.value.trim() === '' ? null : el.value.trim();
+  });
+
+  const url    = modalMode === 'edit' ? cfg.api + '/' + modalPkVal : cfg.api;
+  const method = modalMode === 'edit' ? 'PUT' : 'POST';
+
+  fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json())
+    .then(res => {
+      if (res.status === 'success') {
+        showToast(res.message || '操作成功', 'ok');
+        closeModal();
+        loadTable(currentTab);
+      } else {
+        showToast(res.message || '操作失败', 'err');
+      }
+    })
+    .catch(err => showToast('请求失败: ' + err.message, 'err'));
+}
+
+/* ========== 单行删除 ========== */
+function deleteRow(tab, pkVal) {
+  if (!confirm('确认删除该记录？')) return;
+  fetch(CFG[tab].api + '/' + pkVal, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      showToast(res.message || (res.status === 'success' ? '删除成功' : '删除失败'),
+                res.status === 'success' ? 'ok' : 'err');
+      if (res.status === 'success') loadTable(tab);
+    })
+    .catch(err => showToast('请求失败: ' + err.message, 'err'));
+}
+
+/* ========== 关闭弹窗 ========== */
+function closeModal() { document.getElementById('modal-mask').classList.remove('open'); }
+
+/* ========== 工具 ========== */
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+
+window.onload = () => loadTable('t1');
+</script>
+</body>
+</html>
